@@ -98,8 +98,8 @@ const term = document.getElementById('term'), pterm = document.getElementById('p
 const cvs = document.getElementById('bg'), ctx = cvs.getContext('2d');
 let W, H, drops, isAlert = false, actx = null, closeCount = 0, pinStr = "", pinLocked = false, coolingActive = false, temp = 99, coolClicks = 4, stepFiles = 0, delCount = 0;
 
-const themes = ['', 'amber', 'cyan'];
-const themeColors = { '': ['#00ff41', 'rgba(3,8,4,0.16)'], 'amber': ['#ffb000', 'rgba(10,6,0,0.16)'], 'cyan': ['#00e5ff', 'rgba(2,7,13,0.16)'] };
+const themes = new Array('', 'amber', 'cyan');
+const themeColors = { '': new Array('#00ff41', 'rgba(3,8,4,0.16)'), 'amber': new Array('#ffb000', 'rgba(10,6,0,0.16)'), 'cyan': new Array('#00e5ff', 'rgba(2,7,13,0.16)') };
 let tIdx = 0;
 
 function cycleTheme() {
@@ -123,7 +123,7 @@ setInterval(() => {
     }
 }, 55);
 
-const normalProcs = [
+const normalProcs = new Array(
     "[PID 1903] scan_daemon.exe -> 0x7FFE4A10 OK",
     "[SYS] decrypt_thread_02: AES-256 block verified",
     "[NET] ping 192.168.11.08 -> 12ms TTL=64",
@@ -132,14 +132,14 @@ const normalProcs = [
     "[IO] reading sector_19_03... checksum valid",
     "[SEC] firewall_bypass: port 443 tunnel active",
     "[PROC] neural_core.dll -> idle_state"
-];
-const alertProcs = [
+);
+const alertProcs = new Array(
     "[ERR 0x1903] CPU_TEMP_CRITICAL: 99°C OVERLOAD!",
     "[WARN] TOO_BEAUTIFUL_EXCEPTION in module LIYA.SYS",
     "[FAIL] memory_dump: stack overflow at 1000%",
     "[ALERT] kernel_panic: cooling required immediately!",
     "[CRIT] fan_speed: MAX_RPM // thermal throttling"
-];
+);
 
 setInterval(() => {
     const cpuEl = document.getElementById('cpu-stat'), netEl = document.getElementById('net-stat');
@@ -185,16 +185,16 @@ async function printLine(text, cls = '', speed = 26) {
     return div;
 }
 
-const randErrors = [
+const randErrors = new Array(
     "ERR_ACCESS_DENIED (0x00000005): Неверный ключ авторизации.",
     "AUTH_FAILURE (0xC000006D): Попытка несанкционированного входа.",
     "INVALID_TOKEN (0x8007052E): Вспомни день и месяц начала отношений!",
     "SECURITY_BREACH (0x0000001E): Код отклонен системой безопасности."
-];
+);
 
 async function tryClose() {
     setAlert(true); beep(180, 0.25, 'sawtooth'); closeCount++;
-    const msgs = ["C:\\> [CRITICAL_ERROR]: Закрыть этот файл невозможно — доступ только у автора.", "C:\\> [ACCESS_DENIED]: Система заблокировала кнопку [X]. Продолжайте просмотр."];
+    const msgs = new Array("C:\\> [CRITICAL_ERROR]: Закрыть этот файл невозможно — доступ только у автора.", "C:\\> [ACCESS_DENIED]: Система заблокировала кнопку [X]. Продолжайте просмотр.");
     await printLine(msgs[Math.min(closeCount - 1, 1)], 'bold', 16);
     setTimeout(() => { if (!coolingActive) setAlert(false); }, 1800);
 }
@@ -216,7 +216,7 @@ async function boot() {
 
 function updPinDisp() {
     const d = document.getElementById('pin-disp');
-    if (d) d.textContent = `[ ${[0,1,2,3].map(i => pinStr[i] ? '*' : '_').join(' ')} ]`;
+    if (d) d.textContent = `[ ${new Array(0,1,2,3).map(i => pinStr[i] ? '*' : '_').join(' ')} ]`;
 }
 
 async function pKey(n) {
@@ -241,12 +241,12 @@ function pClr() { if (!pinLocked) { beep(450, 0.03); pinStr = ""; updPinDisp(); 
 async function startHackSequence() {
     await sleep(400);
     await printLine("C:\\> Инициализация многоступенчатого взлома архива...", "", 22);
-    const stages = [
+    const stages = new Array(
         "[УРОВЕНЬ 1/4] Обход протоколов шифрования...",
         "[УРОВЕНЬ 2/4] Синхронизация спутникового канала...",
         "[УРОВЕНЬ 3/4] Извлечение скрытых параметров объекта...",
         "[УРОВЕНЬ 4/4] Снятие грифа секретности..."
-    ];
+    );
     const progLine = await printLine("[ПРОГРЕСС] [░░░░░░░░░░░░░░░░░░░░] 0%", "bold", 10);
     for (let i = 0; i < stages.length; i++) {
         await printLine(stages[i], "", 24);
@@ -298,8 +298,7 @@ function showFileMenu(fname) {
     term.appendChild(btn); scrollBottom();
 }
 
-// Модуль 1: Мини-игра Перехват ключей (поймать 7 [*], не задеть [X])
-let gx = 9, gScore = 0, gItems = [], gTimer = null;
+let gx = 9, gScore = 0, gItems = new Array(), gTimer = null;
 function startMiniGame() {
     const box = document.createElement('div'); box.className = 'mod-box'; box.id = 'game-box';
     box.innerHTML = `
@@ -312,7 +311,7 @@ function startMiniGame() {
         </div>
     `;
     term.appendChild(box); scrollBottom();
-    gx = 9; gScore = 0; gItems = [];
+    gx = 9; gScore = 0; gItems = new Array();
     drawGame();
 
     gTimer = setInterval(() => {
@@ -355,7 +354,7 @@ function moveG(dx) {
 function drawGame() {
     const scr = document.getElementById('g-scr');
     if (!scr) return;
-    let lines = [];
+    let lines = new Array();
     for (let y = 0; y < 9; y++) {
         let row = Array(19).fill(' ');
         if (y === 8) { row[gx - 1] = '['; row[gx] = '='; row[gx + 1] = ']'; }
@@ -365,7 +364,6 @@ function drawGame() {
     scr.textContent = lines.join('\n');
 }
 
-// Модуль 2: Круговой ASCII-радар
 async function runRadar() {
     const box = document.createElement('div'); box.className = 'mod-box';
     box.innerHTML = `<div style="font-weight:700">RADAR.SYS // СКАНИРОВАНИЕ КООРДИНАТ</div><div class="radar-scr" id="r-scr"></div><div id="r-res" style="font-weight:700">Поиск целей...</div>`;
@@ -374,7 +372,7 @@ async function runRadar() {
     const R = 6;
     for (let step = 0; step < 18; step++) {
         const ang = (step / 18) * Math.PI * 2;
-        let out = [];
+        let out = new Array();
         for (let y = -R; y <= R; y++) {
             let line = "";
             for (let x = -R * 2; x <= R * 2; x++) {
@@ -397,7 +395,6 @@ async function runRadar() {
     document.getElementById('r-res').textContent = "ЦЕЛЬ ОБНАРУЖЕНА: ЛИЯ // ДИСТАНЦИЯ: 0 МЕТРОВ В СЕРДЦЕ (СИГНАЛ 100%)";
     beep(1100, 0.12);
 }
-// Модуль 3: Дешифратор скрытого послания
 function startDecryptor() {
     const target = "ТЫ ЛУЧШЕЕ, ЧТО СЛУЧИЛОСЬ СО МНОЙ В ЭТОМ ГОДУ ❤️";
     const chars = "#@$%98&*!?/\\01XZ";
@@ -440,15 +437,14 @@ function startDecryptor() {
     };
 }
 
-// Модуль 4: Генератор случайных фактов о Лие
-const liyaFacts = [
+const liyaFacts = new Array(
     "ФАКТ #01: Официально признана главным источником хорошего настроения автора.",
     "ФАКТ #02: Способна выиграть любой спор одним взглядом (точность 99.9%).",
     "ФАКТ #03: Уровень обаяния нарушает законы физики и протоколы безопасности.",
     "ФАКТ #04: Единственный человек, ради которого автор готов не спать до утра.",
     "ФАКТ #05: Попытка найти у неё минусы снова привела к ошибке 404.",
     "ФАКТ #06: Статус в системе: вне конкуренции и вне любых рейтингов."
-];
+);
 let factIdx = 0;
 function spinFact() {
     beep(940, 0.06);
@@ -466,15 +462,15 @@ async function openNextFile() {
     if (stepFiles === 1) {
         await printLine("C:\\> type ОСНОВНЫЕ_ХАРАКТЕРИСТИКИ.DAT", "bold", 20);
         await printLine("ОБЪЕКТ: ЛИЯ // ВЕРСИЯ ПРОШИВКИ: v19.03.09", "bold", 18);
-        const stats = [
-            ["Красота (переполнение)", "1000%", "[████████████████████]"],
-            ["Влияние на автора сайта", "1903%", "[████████████████████]"],
-            ["Индекс харизмы", "200.9%", "[███████████████████░]"],
-            ["Сарказм и вредность", "19.03%", "[████░░░░░░░░░░░░░░░░]"]
-        ];
-        for (const [name, val, bar] of stats) {
+        const stats = new Array(
+            new Array("Красота (переполнение)", "1000%", "[████████████████████]"),
+            new Array("Влияние на автора сайта", "1903%", "[████████████████████]"),
+            new Array("Индекс харизмы", "200.9%", "[███████████████████░]"),
+            new Array("Сарказм и вредность", "19.03%", "[████░░░░░░░░░░░░░░░░]")
+        );
+        for (const item of stats) {
             const w = document.createElement('div'); w.className = 'bar-wrap';
-            w.innerHTML = `<div class="bar-lbl"><span>${name}</span><b>${val}</b></div><div class="bar-ascii">${bar}</div>`;
+            w.innerHTML = `<div class="bar-lbl"><span>${item[0]}</span><b>${item[1]}</b></div><div class="bar-ascii">${item[2]}</div>`;
             term.appendChild(w); scrollBottom(); beep(950, 0.03); await sleep(420);
         }
         showFileMenu("СЛАБЫЕ_МЕСТА_ОБЪЕКТА.LOG");
@@ -488,11 +484,11 @@ async function openNextFile() {
         showFileMenu("СКРЫТЫЕ_ПРОТОКОЛЫ.SYS");
     } else if (stepFiles === 3) {
         await printLine("C:\\> type СКРЫТЫЕ_ПРОТОКОЛЫ.SYS", "bold", 20);
-        const protos = [
+        const protos = new Array(
             "• ПРОТОКОЛ #1: Мгновенно меняет настроение автора одним сообщением.",
             "• ПРОТОКОЛ #2: Уровень сопротивления в спорах — 99.9% (всегда права).",
             "• ПРОТОКОЛ #3: Вызывает критическую зависимость при долгом отсутствии."
-        ];
+        );
         for (const p of protos) { await printLine(p, "", 24); await sleep(550); }
         showFileMenu("ПЕРЕХВАТ_СИГНАЛА.WAV");
     } else if (stepFiles === 4) {
@@ -500,9 +496,9 @@ async function openNextFile() {
         const eq = document.createElement('div'); eq.className = 'mod-box'; eq.style.whiteSpace = 'pre';
         term.appendChild(eq); scrollBottom();
 
-        const freqs =;
+        const freqs = new Array(440, 554, 659, 880);
         for (let f = 0; f < 16; f++) {
-            let rows = ["", "", "", ""];
+            let rows = new Array("", "", "", "");
             for (let col = 0; col < 22; col++) {
                 const h = Math.floor(Math.random() * 4) + 1;
                 for (let r = 0; r < 4; r++) rows[3 - r] += (r < h ? "█" : " ") + " ";
@@ -560,7 +556,7 @@ async function openNextFile() {
 
 async function finalDelete() {
     setAlert(true); beep(160, 0.25, 'sawtooth'); delCount++;
-    const errs = ["[ACCESS_DENIED]: Недостаточно прав для удаления объекта ЛИЯ.", "[FATAL_ERROR]: Файл защищён на уровне ядра. Удаление заблокировано."];
+    const errs = new Array("[ACCESS_DENIED]: Недостаточно прав для удаления объекта ЛИЯ.", "[FATAL_ERROR]: Файл защищён на уровне ядра. Удаление заблокировано.");
     await printLine(errs[Math.min(delCount - 1, 1)], "bold", 16);
     if (delCount >= 2) { const b = document.getElementById('del-cmd'); if (b) { b.disabled = true; b.textContent = "> [ КОМАНДА УДАЛЕНИЯ ЗАБЛОКИРОВАНА СИСТЕМОЙ ]"; } }
     setTimeout(() => setAlert(false), 1300);
