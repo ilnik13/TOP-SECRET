@@ -3,265 +3,307 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
-<title>CLASSIFIED // ОБЪЕКТ: ЛИЯ</title>
+<title>C:\Windows\System32\cmd.exe - classified_liya.exe</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;min-height:100dvh;background:#04060b;color:#e2f1ff;font-family:"Courier New",Courier,monospace;overflow-x:hidden}
-body{display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));position:relative}
-canvas#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:0.32;pointer-events:none}
-.box{position:relative;z-index:2;width:100%;max-width:410px;background:rgba(9,13,22,0.95);border:1px solid #1e3a5f;border-radius:16px;padding:20px 16px;box-shadow:0 0 35px rgba(0,195,255,0.18),inset 0 0 20px rgba(0,195,255,0.05);transition:border-color 0.2s,box-shadow 0.2s}
-.box.overload{border-color:#ff2a6d;box-shadow:0 0 45px rgba(255,42,109,0.55);animation:shake 0.35s infinite}
-@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-2px)}}
-.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1b314d;padding-bottom:10px;margin-bottom:16px;font-size:11px;color:#5aa9e6;letter-spacing:0.8px}
-.badge{background:rgba(255,42,109,0.18);border:1px solid #ff2a6d;color:#ff6b9d;padding:3px 8px;border-radius:4px;font-weight:700;font-size:10px}
-.center{text-align:center}
-.title{font-size:17px;font-weight:700;color:#fff;letter-spacing:1.2px;margin-bottom:8px;text-shadow:0 0 12px rgba(0,210,255,0.6)}
-.sub{font-size:12px;color:#7d9ec0;margin-bottom:18px;line-height:1.45;padding:0 4px}
-.pin-dots{display:flex;justify-content:center;gap:14px;margin-bottom:10px}
-.pdot{width:15px;height:15px;border-radius:50%;border:2px solid #00d2ff;background:transparent;transition:all 0.15s}
-.pdot.on{background:#00d2ff;box-shadow:0 0 12px #00d2ff}
-.pdot.err{border-color:#ff2a6d;background:#ff2a6d;box-shadow:0 0 12px #ff2a6d}
-.pin-msg{font-size:11.5px;color:#ff5f56;min-height:18px;margin-bottom:12px;font-weight:700}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:270px;margin:0 auto}
-.key{background:rgba(16,26,44,0.95);border:1px solid #24446e;color:#e2f1ff;font-family:inherit;font-size:20px;font-weight:700;height:52px;border-radius:12px;cursor:pointer;user-select:none;touch-action:manipulation;transition:background 0.1s,transform 0.08s}
-.key:active{background:#00d2ff;color:#04060b;transform:scale(0.95)}
-.key.fn{font-size:12px;color:#7d9ec0}
-.scan-wrap{position:relative;width:180px;height:200px;margin:0 auto 12px;background:#04070e;border:1px solid #1c385c;border-radius:10px;overflow:hidden}
-#sil{width:100%;height:100%;display:block}
-.laser{position:absolute;left:0;right:0;height:3px;background:#00f5d4;box-shadow:0 0 14px #00f5d4,0 0 28px #00d2ff;top:0;animation:scanline 1.6s ease-in-out infinite alternate}
-.laser.hot{background:#ff2a6d;box-shadow:0 0 16px #ff2a6d,0 0 32px #ff2a6d;animation-duration:0.45s}
-@keyframes scanline{0%{top:4%}100%{top:94%}}
-.alert-banner{display:none;background:rgba(255,42,109,0.22);border:1px solid #ff2a6d;color:#ff85a1;font-size:11.5px;font-weight:700;padding:8px 6px;border-radius:8px;text-align:center;margin-bottom:10px;letter-spacing:0.5px}
-.logs{text-align:left;font-size:11px;line-height:1.55;color:#7ef9a0;min-height:110px;background:#04060b;border:1px solid #16283d;border-radius:8px;padding:10px;white-space:pre-line;word-break:break-word}
-.hidden{display:none}
-.obj-name{font-size:20px;font-weight:700;color:#ff6b9d;text-shadow:0 0 12px rgba(255,42,109,0.6);margin-bottom:4px}
-.obj-meta{font-size:10.5px;color:#6c8eb3;margin-bottom:16px;line-height:1.35}
-.stat{margin-bottom:13px}
-.stat-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;margin-bottom:5px}
-.stat-val{color:#00e5ff;font-weight:700;white-space:nowrap}
-.stat-val.pink{color:#ff6b9d}
-.bar{width:100%;height:8px;background:#0d1626;border-radius:4px;overflow:hidden;border:1px solid #1c324d}
-.fill{height:100%;width:0%;background:linear-gradient(90deg,#00b4d8,#00f5d4);transition:width 1.2s cubic-bezier(0.22,1,0.36,1)}
-.fill.pink{background:linear-gradient(90deg,#ff2a6d,#ff85a1)}
-.note{margin:16px 0;padding:10px 12px;background:rgba(255,42,109,0.08);border-left:3px solid #ff2a6d;font-size:11.5px;line-height:1.45;color:#ffd6e5}
-.btns{display:flex;gap:10px;margin-top:16px}
-.btn{flex:1;min-height:46px;padding:10px 8px;border-radius:10px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:all 0.2s}
-.btn-ok{background:linear-gradient(45deg,#ff2a6d,#ff6b9d);border:none;color:#fff;box-shadow:0 0 18px rgba(255,42,109,0.45)}
-.btn-del{background:transparent;border:1px solid #3b4d66;color:#8aa4c4}
-.err-msg{margin-top:10px;font-size:11px;color:#ff5f56;text-align:center;min-height:16px}
-.final{text-align:center;padding:14px 10px;border:1px solid rgba(255,107,157,0.45);border-radius:10px;background:rgba(255,42,109,0.1);margin-top:14px}
+:root{--c:#00ff41;--bg:#030804;--dim:#0a3b14;--glow:rgba(0,255,65,0.25)}
+body.alert{--c:#ff2a2a;--bg:#0d0202;--dim:#4a0a0a;--glow:rgba(255,42,42,0.35)}
+html,body{width:100%;min-height:100dvh;background:var(--bg);color:var(--c);font-family:"Consolas","Courier New",monospace;overflow-x:hidden;transition:background 0.25s,color 0.25s}
+body{display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));position:relative}
+canvas#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:0.25;pointer-events:none}
+.win{position:relative;z-index:2;width:100%;max-width:540px;background:rgba(4,10,5,0.96);border:1px solid var(--c);box-shadow:0 0 30px var(--glow);display:flex;flex-direction:column;min-height:78dvh;max-height:92dvh}
+body.alert .win{background:rgba(16,3,3,0.96);animation:shake 0.3s}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-3px,-1px)}}
+.titlebar{display:flex;justify-content:space-between;align-items:center;background:var(--dim);border-bottom:1px solid var(--c);padding:6px 10px;font-size:11.5px;user-select:none}
+.tb-left{display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tb-btns{display:flex;gap:6px;flex-shrink:0}
+.tb-btn{width:22px;height:20px;border:1px solid var(--c);display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;background:transparent;color:var(--c);font-family:inherit}
+.tb-btn.close:hover,.tb-btn.close:active{background:#ff2a2a;color:#000;border-color:#ff2a2a}
+.term{flex:1;padding:12px;overflow-y:auto;font-size:12.5px;line-height:1.55;display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth}
+.line{white-space:pre-wrap;word-break:break-word}
+.line.sys{opacity:0.8}
+.line.bold{font-weight:700}
+.rsod{border:1px solid #ff2a2a;background:rgba(255,42,42,0.12);padding:10px;margin:6px 0;font-size:12px}
+.cmd-btn{display:block;width:100%;text-align:left;background:rgba(0,255,65,0.08);border:1px solid var(--c);color:var(--c);font-family:inherit;font-size:12.5px;font-weight:700;padding:11px 12px;margin-top:6px;cursor:pointer;touch-action:manipulation;transition:background 0.15s}
+.cmd-btn:active,.cmd-btn:hover{background:var(--c);color:#000}
+.cmd-btn.danger{border-color:#ff2a2a;color:#ff2a2a;background:rgba(255,42,42,0.1)}
+.cmd-btn.danger:active,.cmd-btn.danger:hover{background:#ff2a2a;color:#000}
+.cmd-btn:disabled{opacity:0.4;pointer-events:none}
+.pin-box{margin-top:8px;padding:10px;border:1px dashed var(--c)}
+.pin-disp{font-size:18px;letter-spacing:6px;font-weight:700;margin:8px 0;text-align:center}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:260px;margin:8px auto 0}
+.key{background:transparent;border:1px solid var(--c);color:var(--c);font-family:inherit;font-size:17px;font-weight:700;height:44px;cursor:pointer;touch-action:manipulation}
+.key:active{background:var(--c);color:#000}
+.key.fn{font-size:11px}
+.bar-wrap{margin:4px 0 8px}
+.bar-lbl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px}
+.bar-ascii{font-size:11px;letter-spacing:0.5px}
+.timer-box{border:1px solid var(--c);padding:10px;margin:8px 0;text-align:center;background:rgba(0,255,65,0.06)}
+.timer-val{font-size:15px;font-weight:700;margin-top:4px;letter-spacing:1px}
+.cursor{display:inline-block;width:8px;height:14px;background:var(--c);vertical-align:middle;animation:blink 0.8s infinite}
+@keyframes blink{50%{opacity:0}}
 </style>
 </head>
 <body>
 <canvas id="bg"></canvas>
-<div class="box" id="main-box">
-<div class="hdr">
-<span>SYS_VER: v19.03.09</span>
-<span class="badge">TOP SECRET</span>
-</div>
-
-<div id="step-pin" class="center">
-<div class="title">ДОСТУП ЗАБЛОКИРОВАН</div>
-<div class="sub">Введите 4-значный код доступа.<br><span style="color:#00e5ff">Подсказка: день и месяц, когда мы начали встречаться</span></div>
-<div class="pin-dots" id="pdots">
-<span class="pdot"></span><span class="pdot"></span><span class="pdot"></span><span class="pdot"></span>
-</div>
-<div class="pin-msg" id="pin-msg"></div>
-<div class="pad">
-<button class="key" onclick="press('1')">1</button>
-<button class="key" onclick="press('2')">2</button>
-<button class="key" onclick="press('3')">3</button>
-<button class="key" onclick="press('4')">4</button>
-<button class="key" onclick="press('5')">5</button>
-<button class="key" onclick="press('6')">6</button>
-<button class="key" onclick="press('7')">7</button>
-<button class="key" onclick="press('8')">8</button>
-<button class="key" onclick="press('9')">9</button>
-<button class="key fn" onclick="clearPin()">СБРОС</button>
-<button class="key" onclick="press('0')">0</button>
-<button class="key fn" onclick="delPin()">⌫</button>
+<div class="win" id="win">
+<div class="titlebar">
+<div class="tb-left"><span>C:\Windows\System32\cmd.exe — liya_dossier.exe</span></div>
+<div class="tb-btns">
+<button class="tb-btn" onclick="beep(500,0.05)">_</button>
+<button class="tb-btn" onclick="beep(600,0.05)">□</button>
+<button class="tb-btn close" onclick="tryClose()">✕</button>
 </div>
 </div>
-<div id="step-scan" class="hidden">
-<div class="title" style="font-size:14px;text-align:center;margin-bottom:10px">БИОМЕТРИЧЕСКОЕ СКАНИРОВАНИЕ</div>
-<div class="scan-wrap">
-<canvas id="sil" width="180" height="200"></canvas>
-<div class="laser" id="laser"></div>
+<div class="term" id="term"></div>
 </div>
-<div class="alert-banner" id="alert-banner">⚠ ПЕРЕГРУЗКА СИСТЕМЫ: СЛИШКОМ КРАСИВО</div>
-<div class="logs" id="logs"></div>
-</div>
-
-<div id="step-dossier" class="hidden">
-<div class="obj-name">ОБЪЕКТ: ЛИЯ</div>
-<div class="obj-meta">КЛАССИФИКАЦИЯ: ОСОБО ОПАСНА // ДОПУСК: MAX</div>
-
-<div class="stat">
-<div class="stat-top"><span>Красота (переполнение)</span><span class="stat-val pink">1000%</span></div>
-<div class="bar"><div class="fill pink" data-w="100%"></div></div>
-</div>
-
-<div class="stat">
-<div class="stat-top"><span>Влияние на автора сайта</span><span class="stat-val pink">1903%</span></div>
-<div class="bar"><div class="fill pink" data-w="100%"></div></div>
-</div>
-
-<div class="stat">
-<div class="stat-top"><span>Индекс харизмы</span><span class="stat-val">200.9%</span></div>
-<div class="bar"><div class="fill" data-w="96%"></div></div>
-</div>
-
-<div class="stat">
-<div class="stat-top"><span>Сарказм и вредность</span><span class="stat-val">19.03%</span></div>
-<div class="bar"><div class="fill" data-w="24%"></div></div>
-</div>
-
-<div class="note">
-<b>ЗАКЛЮЧЕНИЕ СИСТЕМЫ:</b> Критическая аномалия — вызывает перегрузку серверов при сканировании. Контролю не поддаётся.
-</div>
-
-<div id="action-area">
-<div class="btns">
-<button class="btn btn-ok" onclick="confirmFile()">ПОДТВЕРДИТЬ ДОСЬЕ</button>
-<button class="btn btn-del" id="del-btn" onclick="denyDelete()">УДАЛИТЬ ФАЙЛ</button>
-</div>
-<div class="err-msg" id="err-msg"></div>
-</div>
-
-<div id="final-box" class="final hidden">
-<div style="font-size:14px;font-weight:700;color:#ff85a1;margin-bottom:6px">ДОСТУП ЗАКРЕПЛЁН // СТАТУС: МОЯ</div>
-<div style="font-size:12px;color:#d6e8ff;line-height:1.45">Верификация завершена. Файл сохранен навсегда.</div>
-</div>
-</div>
-</div>
-
 <script>
+const term = document.getElementById('term');
 const cvs = document.getElementById('bg'), ctx = cvs.getContext('2d');
-let W, H, drops;
+let W, H, drops, isAlert = false;
+
 function initBg() {
     W = cvs.width = window.innerWidth; H = cvs.height = window.innerHeight;
-    drops = Array(Math.floor(W / 18)).fill(1);
+    drops = Array(Math.floor(W / 16)).fill(1);
 }
 window.addEventListener('resize', initBg); initBg();
+
 setInterval(() => {
-    ctx.fillStyle = 'rgba(4,6,11,0.14)'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#00d2ff'; ctx.font = '14px monospace';
+    ctx.fillStyle = isAlert ? 'rgba(13,2,2,0.16)' : 'rgba(3,8,4,0.16)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = isAlert ? '#ff2a2a' : '#00ff41';
+    ctx.font = '13px monospace';
     for (let i = 0; i < drops.length; i++) {
-        ctx.fillText(Math.random() > 0.5 ? '1' : '0', i * 18, drops[i] * 18);
-        if (drops[i] * 18 > H && Math.random() > 0.975) drops[i] = 0;
+        ctx.fillText(Math.random() > 0.5 ? '1' : '0', i * 16, drops[i] * 16);
+        if (drops[i] * 16 > H && Math.random() > 0.975) drops[i] = 0;
         drops[i]++;
     }
 }, 55);
 
-let pin = "";
-const dots = document.querySelectorAll('.pdot'), pinMsg = document.getElementById('pin-msg');
-
-function renderPin(isErr = false) {
-    dots.forEach((d, i) => {
-        d.className = 'pdot' + (isErr ? ' err' : (i < pin.length ? ' on' : ''));
-    });
+// Системный спикер (Web Audio)
+let actx = null;
+function beep(freq = 800, dur = 0.06, type = 'square') {
+    try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.04, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(); o.stop(actx.currentTime + dur);
+    } catch (e) {}
 }
-function press(n) {
-    if (pin.length >= 4) return;
-    pinMsg.textContent = "";
-    pin += n;
-    renderPin();
-    if (pin.length === 4) {
-        if (pin === "1108") {
-            setTimeout(startScan, 250);
+
+function setAlert(state) {
+    isAlert = state;
+    document.body.classList.toggle('alert', state);
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function scrollBottom() { term.scrollTop = term.scrollHeight; }
+
+async function printLine(text, cls = '', speed = 18) {
+    const div = document.createElement('div');
+    div.className = 'line ' + cls;
+    term.appendChild(div);
+    for (let i = 0; i < text.length; i++) {
+        div.textContent += text[i];
+        scrollBottom();
+        if (speed > 0 && i % 3 === 0) beep(950, 0.015);
+        if (speed > 0) await sleep(speed);
+    }
+    return div;
+}
+
+const randErrors = [
+    "ERR_ACCESS_DENIED (0x00000005): Неверный ключ авторизации.",
+    "AUTH_FAILURE (0xC000006D): Попытка несанкционированного входа.",
+    "INVALID_TOKEN (0x8007052E): Вспомни день и месяц начала отношений!",
+    "SECURITY_BREACH (0x0000001E): Код отклонен системой безопасности."
+];
+
+let closeCount = 0;
+async function tryClose() {
+    setAlert(true);
+    beep(180, 0.25, 'sawtooth');
+    closeCount++;
+    const msgs = [
+        "C:\\> [CRITICAL_ERROR]: Закрыть этот файл невозможно — доступ только у автора.",
+        "C:\\> [ACCESS_DENIED]: Система заблокировала кнопку [X]. Продолжайте просмотр."
+    ];
+    await printLine(msgs[Math.min(closeCount - 1, 1)], 'bold', 12);
+    setTimeout(() => { if (!coolingActive) setAlert(false); }, 1800);
+}
+
+// Этап 1: Старт и ввод PIN-кода 1108
+let pinStr = "", pinLocked = false;
+async function boot() {
+    await printLine("Microsoft Windows [Version 10.0.1903.2009]", "sys", 10);
+    await printLine("(c) Корпорация Майкрософт. Все права защищены.", "sys", 10);
+    await printLine("C:\\Users\\Admin> run classified_liya.exe --secure", "bold", 16);
+    await sleep(250);
+    await printLine("[SYSTEM] Обнаружен зашифрованный архив: ОБЪЕКТ_ЛИЯ", "", 14);
+    await printLine("[SECURITY] Требуется 4-значный PIN-код доступа.", "", 14);
+    await printLine("[HINT] Подсказка: день и месяц, когда мы начали встречаться.", "bold", 14);
+
+    const box = document.createElement('div');
+    box.className = 'pin-box';
+    box.id = 'pin-box';
+    box.innerHTML = `
+        <div style="text-align:center;font-size:11px">ВВЕДИТЕ КОД ДОСТУПА:</div>
+        <div class="pin-disp" id="pin-disp">[ _ _ _ _ ]</div>
+        <div class="pad">
+            <button class="key" onclick="pKey('1')">1</button>
+            <button class="key" onclick="pKey('2')">2</button>
+            <button class="key" onclick="pKey('3')">3</button>
+            <button class="key" onclick="pKey('4')">4</button>
+            <button class="key" onclick="pKey('5')">5</button>
+            <button class="key" onclick="pKey('6')">6</button>
+            <button class="key" onclick="pKey('7')">7</button>
+            <button class="key" onclick="pKey('8')">8</button>
+            <button class="key" onclick="pKey('9')">9</button>
+            <button class="key fn" onclick="pClr()">СБРОС</button>
+            <button class="key" onclick="pKey('0')">0</button>
+            <button class="key fn" onclick="pDel()">⌫</button>
+        </div>`;
+    term.appendChild(box);
+    scrollBottom();
+}
+
+function updPinDisp() {
+    const d = document.getElementById('pin-disp');
+    if (!d) return;
+    const arr = [0,1,2,3].map(i => pinStr[i] ? '*' : '_');
+    d.textContent = `[ ${arr.join(' ')} ]`;
+}
+
+async function pKey(n) {
+    if (pinLocked || pinStr.length >= 4) return;
+    beep(750, 0.04);
+    pinStr += n;
+    updPinDisp();
+    if (pinStr.length === 4) {
+        pinLocked = true;
+        await sleep(200);
+        if (pinStr === "1108") {
+            beep(1100, 0.12);
+            setAlert(false);
+            document.getElementById('pin-box').remove();
+            await printLine("C:\\> PIN_ACCEPTED: Доступ разрешён [11.08].", "bold", 14);
+            startOverloadSequence();
         } else {
-            renderPin(true);
-            pinMsg.textContent = "НЕВЕРНЫЙ КОД ДОСТУПА";
-            setTimeout(() => { pin = ""; renderPin(); }, 650);
+            setAlert(true);
+            beep(160, 0.28, 'sawtooth');
+            const err = randErrors[Math.floor(Math.random() * randErrors.length)];
+            await printLine("[ERROR] " + err, "bold", 10);
+            pinStr = "";
+            updPinDisp();
+            setTimeout(() => { setAlert(false); pinLocked = false; }, 1100);
         }
     }
 }
-function delPin() { pin = pin.slice(0, -1); pinMsg.textContent = ""; renderPin(); }
-function clearPin() { pin = ""; pinMsg.textContent = ""; renderPin(); }
+function pDel() { if (!pinLocked) { beep(500, 0.03); pinStr = pinStr.slice(0, -1); updPinDisp(); } }
+function pClr() { if (!pinLocked) { beep(450, 0.03); pinStr = ""; updPinDisp(); } }
 
-function drawSilhouette(color) {
-    const sc = document.getElementById('sil'), sctx = sc.getContext('2d');
-    sctx.clearRect(0, 0, 180, 200);
-    sctx.strokeStyle = 'rgba(0,210,255,0.14)'; sctx.lineWidth = 1;
-    for (let x = 0; x < 180; x += 15) { sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, 200); sctx.stroke(); }
-    for (let y = 0; y < 200; y += 15) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(180, y); sctx.stroke(); }
+// Этап 2: Сканирование, Красный экран сбоя (RSOD) и Охлаждение
+let coolingActive = false, temp = 99;
+async function startOverloadSequence() {
+    await sleep(300);
+    await printLine("C:\\> Запуск глубокого сканирования объекта ЛИЯ...", "", 15);
+    await printLine("[SCAN] Загрузка биометрических параметров... [OK]", "", 14);
+    await printLine("[SCAN] Расчёт индекса внешности...", "", 15);
+    await sleep(350);
 
-    sctx.save();
-    sctx.strokeStyle = color; sctx.fillStyle = color === '#ff2a6d' ? 'rgba(255,42,109,0.18)' : 'rgba(0,229,255,0.15)';
-    sctx.shadowColor = color; sctx.shadowBlur = 12; sctx.lineWidth = 2.2;
+    // Перегрузка!
+    setAlert(true);
+    coolingActive = true;
+    beep(150, 0.4, 'sawtooth');
+    await printLine("[WARN] Значение превысило лимит: 1000% (BUFFER_OVERFLOW)", "bold", 12);
 
-    sctx.beginPath();
-    sctx.moveTo(38, 195);
-    sctx.quadraticCurveTo(40, 148, 72, 135);
-    sctx.lineTo(78, 116);
-    sctx.quadraticCurveTo(60, 112, 52, 132);
-    sctx.quadraticCurveTo(46, 86, 58, 50);
-    sctx.quadraticCurveTo(70, 24, 90, 24);
-    sctx.quadraticCurveTo(110, 24, 122, 50);
-    sctx.quadraticCurveTo(134, 86, 128, 132);
-    sctx.quadraticCurveTo(120, 112, 102, 116);
-    sctx.lineTo(108, 135);
-    sctx.quadraticCurveTo(140, 148, 142, 195);
-    sctx.closePath();
-    sctx.fill(); sctx.stroke();
-
-    sctx.beginPath();
-    sctx.ellipse(90, 74, 20, 27, 0, 0, Math.PI * 2);
-    sctx.stroke();
-    sctx.restore();
+    const rsod = document.createElement('div');
+    rsod.className = 'rsod';
+    rsod.id = 'rsod-box';
+    rsod.innerHTML = `
+        <div style="font-weight:700;margin-bottom:6px">*** STOP: 0x00001903 (TOO_BEAUTIFUL_EXCEPTION) ***</div>
+        <div>КРИТИЧЕСКАЯ ПЕРЕГРУЗКА СЕРВЕРА: СЛИШКОМ КРАСИВО!</div>
+        <div style="margin-top:6px">Температура ядра: <span id="temp-val" style="font-weight:700">99°C</span> (КРИТИЧЕСКАЯ)</div>
+        <button class="cmd-btn danger" id="cool-btn" onclick="coolDown()">> [ НАЖМИТЕ ДЛЯ АВАРИЙНОГО ОХЛАЖДЕНИЯ (4) ]</button>
+    `;
+    term.appendChild(rsod);
+    scrollBottom();
 }
 
-const scanLines = [
-    "> Инициализация оптического сканера...",
-    "> Захват контура объекта: ЛИЯ...",
-    "> Сверка системного ключа... [СОВПАДЕНИЕ]",
-    "> Анализ внешности... ВНИМАНИЕ: 1000%",
-    "> [!] CRITICAL OVERLOAD: СЛИШКОМ КРАСИВО"
-];
+let coolClicks = 4;
+async function coolDown() {
+    if (!coolingActive) return;
+    beep(620 + (4 - coolClicks) * 120, 0.07);
+    coolClicks--;
+    temp -= 16;
+    const tEl = document.getElementById('temp-val');
+    const bEl = document.getElementById('cool-btn');
+    if (tEl) tEl.textContent = temp + "°C";
+    if (coolClicks > 0) {
+        bEl.textContent = `> [ ОХЛАЖДЕНИЕ... НАЖМИТЕ ЕЩЁ (${coolClicks}) ]`;
+    } else {
+        coolingActive = false;
+        bEl.disabled = true;
+        bEl.textContent = "> [ ТЕМПЕРАТУРА В НОРМЕ: 35°C ]";
+        setAlert(false);
+        beep(1050, 0.15);
+        await sleep(300);
+        await printLine("[SYSTEM] Сервер стабилизирован. Архив готов к чтению.", "bold", 14);
+        showFileMenu();
+    }
+}
 
-async function startScan() {
-    document.getElementById('step-pin').classList.add('hidden');
-    document.getElementById('step-scan').classList.remove('hidden');
-    drawSilhouette('#00e5ff');
-    const logEl = document.getElementById('logs');
+// Этап 3: Пошаговое открытие файлов в консоли
+let stepFiles = 0;
+function showFileMenu() {
+    const btn = document.createElement('button');
+    btn.className = 'cmd-btn';
+    btn.id = 'next-file-btn';
+    btn.textContent = "> [ ОТКРЫТЬ ФАЙЛ: ОСНОВНЫЕ_ХАРАКТЕРИСТИКИ.DAT ]";
+    btn.onclick = openNextFile;
+    term.appendChild(btn);
+    scrollBottom();
+}
 
-    for (let i = 0; i < scanLines.length; i++) {
-        if (i === 4) {
-            logEl.style.color = '#ff6b9d';
-            document.getElementById('main-box').classList.add('overload');
-            document.getElementById('laser').classList.add('hot');
-            document.getElementById('alert-banner').style.display = 'block';
-            drawSilhouette('#ff2a6d');
+async function openNextFile() {
+    const btn = document.getElementById('next-file-btn');
+    if (btn) btn.remove();
+    beep(880, 0.06);
+    stepFiles++;
+
+    if (stepFiles === 1) {
+        await printLine("C:\\> type ОСНОВНЫЕ_ХАРАКТЕРИСТИКИ.DAT", "bold", 14);
+        await printLine("ОБЪЕКТ: ЛИЯ // ВЕРСИЯ ПРОШИВКИ: v19.03.09", "bold", 12);
+        const stats = [
+            ["Красота (переполнение)", "1000%", "[████████████████████]"],
+            ["Влияние на автора сайта", "1903%", "[████████████████████]"],
+            ["Индекс харизмы", "200.9%", "[███████████████████░]"],
+            ["Сарказм и вредность", "19.03%", "[████░░░░░░░░░░░░░░░░]"]
+        ];
+        for (const [name, val, bar] of stats) {
+            const w = document.createElement('div');
+            w.className = 'bar-wrap';
+            w.innerHTML = `<div class="bar-lbl"><span>${name}</span><b>${val}</b></div><div class="bar-ascii">${bar}</div>`;
+            term.appendChild(w);
+            scrollBottom();
+            beep(950, 0.03);
+            await sleep(260);
         }
-        logEl.textContent += scanLines[i] + "\n";
-        await new Promise(r => setTimeout(r, i === 4 ? 1400 : 550));
-    }
-
-    document.getElementById('main-box').classList.remove('overload');
-    document.getElementById('step-scan').classList.add('hidden');
-    document.getElementById('step-dossier').classList.remove('hidden');
-    setTimeout(() => {
-        document.querySelectorAll('.fill').forEach(el => { el.style.width = el.getAttribute('data-w'); });
-    }, 100);
-}
-
-let delTries = 0;
-const delTexts = [
-    "ОШИБКА 403: Недостаточно прав для удаления объекта.",
-    "ОТКАЗАНО: Файл защищён на уровне ядра.",
-    "СИСТЕМА ЗАБЛОКИРОВАЛА ЭТУ КНОПКУ."
-];
-function denyDelete() {
-    document.getElementById('err-msg').textContent = delTexts[Math.min(delTries, 2)];
-    if (++delTries >= 3) {
-        const b = document.getElementById('del-btn');
-        b.style.opacity = '0.35'; b.style.pointerEvents = 'none';
-    }
-}
-function confirmFile() {
-    document.getElementById('action-area').classList.add('hidden');
-    document.getElementById('final-box').classList.remove('hidden');
-}
-</script>
-</body>
-</html>
+        const next = document.createElement('button');
+        next.className = 'cmd-btn';
+        next.id = 'next-file-btn';
+        next.textContent = "> [ ОТКРЫТЬ ФАЙЛ: СЛАБЫЕ_МЕСТА_ОБЪЕКТА.LOG ]";
+        next.onclick = openNextFile;
+        term.appendChild(next);
+        scrollBottom();
+    } else if (stepFiles === 2) {
+        await printLine("C:\\> type СЛАБЫЕ_МЕСТА_ОБЪЕКТА.LOG", "bold", 14);
+        setAlert(true);
+        beep(190, 0.25, 'sawtooth');
+        await printLine("[ERROR 404]: Файл пуст. Недостатков у объекта ЛИЯ не обнаружено.", "bold", 14);
+        await printLine("[NOTE]: Вызывает полную потерю логики у создателя сайта.", "", 14);
+        await sleep(1200);
