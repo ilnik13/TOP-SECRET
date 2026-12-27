@@ -49,11 +49,13 @@ body.alert .win{background:rgba(16,3,3,0.96)!important;animation:shake 0.3s}
 .bar-wrap{margin:3px 0 7px}
 .bar-lbl{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px}
 .bar-ascii{font-size:10.5px;letter-spacing:0.5px}
-.mod-box{border:1px dashed var(--c);padding:9px;margin:6px 0;background:var(--tint);font-size:11.5px}
-.ascii-art{font-size:10.5px;line-height:1.15;text-align:center;white-space:pre;margin:4px 0}
-.game-ctrl{display:flex;gap:10px;margin-top:6px}
-.g-btn{flex:1;height:42px;background:transparent;border:1px solid var(--c);color:var(--c);font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.mod-box{border:1px dashed var(--c);padding:9px;margin:6px 0;background:var(--tint);font-size:11.5px;text-align:center}
+.game-scr{font-size:11.5px;line-height:1.15;white-space:pre;display:inline-block;text-align:left;margin:6px 0;padding:6px;border:1px solid var(--c);background:#000}
+.g-ctrls{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.g-btn{flex:1;max-width:120px;height:42px;border:1px solid var(--c);background:transparent;color:var(--c);font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .g-btn:active{background:var(--c);color:#000}
+.radar-scr{font-size:10.5px;line-height:1.1;white-space:pre;display:inline-block;margin:6px 0}
+.dec-text{font-size:13px;font-weight:700;letter-spacing:1px;padding:8px;border:1px solid var(--c);margin:6px 0;word-break:break-word}
 .timer-box{border:1px solid var(--c);padding:10px;margin:8px 0;text-align:center;background:var(--tint)}
 .timer-val{font-size:14px;font-weight:700;margin-top:4px;letter-spacing:0.8px}
 .coupon{border:2px dashed var(--c);padding:12px;margin-top:8px;background:var(--tint);text-align:center}
@@ -79,7 +81,6 @@ body.alert .win{background:rgba(16,3,3,0.96)!important;animation:shake 0.3s}
 </div>
 <div class="term" id="term"></div>
 </div>
-
 <div class="win win-proc">
 <div class="titlebar">
 <div class="tb-left"><span>C:\Windows\System32\taskmgr.exe — sys_monitor</span></div>
@@ -128,13 +129,16 @@ const normalProcs = [
     "[NET] ping 192.168.11.08 -> 12ms TTL=64",
     "[MEM] alloc_buffer(0x002009) -> success",
     "[KERN] watchdog_timer: heartbeat normal",
-    "[IO] reading sector_19_03... checksum valid"
+    "[IO] reading sector_19_03... checksum valid",
+    "[SEC] firewall_bypass: port 443 tunnel active",
+    "[PROC] neural_core.dll -> idle_state"
 ];
 const alertProcs = [
     "[ERR 0x1903] CPU_TEMP_CRITICAL: 99°C OVERLOAD!",
     "[WARN] TOO_BEAUTIFUL_EXCEPTION in module LIYA.SYS",
     "[FAIL] memory_dump: stack overflow at 1000%",
-    "[ALERT] kernel_panic: cooling required!"
+    "[ALERT] kernel_panic: cooling required immediately!",
+    "[CRIT] fan_speed: MAX_RPM // thermal throttling"
 ];
 
 setInterval(() => {
@@ -147,8 +151,11 @@ setInterval(() => {
         netEl.textContent = "NET: ACTIVE";
     }
     const pool = isAlert ? alertProcs : normalProcs;
-    const row = document.createElement('div'); row.className = 'pline';
-    row.textContent = `${new Date().toTimeString().split(' ')[0]} ${pool[Math.floor(Math.random() * pool.length)]}`;
+    const msg = pool[Math.floor(Math.random() * pool.length)];
+    const ts = new Date().toTimeString().split(' ')[0];
+    const row = document.createElement('div');
+    row.className = 'pline';
+    row.textContent = `${ts} ${msg}`;
     pterm.appendChild(row);
     while (pterm.children.length > 26) pterm.removeChild(pterm.firstChild);
 }, 420);
@@ -168,7 +175,7 @@ function setAlert(state) { isAlert = state; document.body.classList.toggle('aler
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function scrollBottom() { term.scrollTop = term.scrollHeight; }
 
-async function printLine(text, cls = '', speed = 24) {
+async function printLine(text, cls = '', speed = 26) {
     const div = document.createElement('div'); div.className = 'line ' + cls; term.appendChild(div);
     for (let i = 0; i < text.length; i++) {
         div.textContent += text[i]; scrollBottom();
@@ -182,28 +189,28 @@ const randErrors = [
     "ERR_ACCESS_DENIED (0x00000005): Неверный ключ авторизации.",
     "AUTH_FAILURE (0xC000006D): Попытка несанкционированного входа.",
     "INVALID_TOKEN (0x8007052E): Вспомни день и месяц начала отношений!",
-    "SECURITY_BREACH (0x0000001E): Код отклонен системой."
+    "SECURITY_BREACH (0x0000001E): Код отклонен системой безопасности."
 ];
 
 async function tryClose() {
     setAlert(true); beep(180, 0.25, 'sawtooth'); closeCount++;
-    const msgs = ["C:\\> [CRITICAL_ERROR]: Закрыть файл невозможно — доступ только у автора.", "C:\\> [ACCESS_DENIED]: Кнопка [X] заблокирована системой."];
+    const msgs = ["C:\\> [CRITICAL_ERROR]: Закрыть этот файл невозможно — доступ только у автора.", "C:\\> [ACCESS_DENIED]: Система заблокировала кнопку [X]. Продолжайте просмотр."];
     await printLine(msgs[Math.min(closeCount - 1, 1)], 'bold', 16);
     setTimeout(() => { if (!coolingActive) setAlert(false); }, 1800);
 }
 
 async function boot() {
-    await printLine("Microsoft Windows [Version 10.0.1903.2009]", "sys", 14);
-    await printLine("(c) Корпорация Майкрософт. Все права защищены.", "sys", 14);
-    await sleep(250);
-    await printLine("C:\\Users\\Admin> run classified_liya.exe --deep-scan", "bold", 20);
+    await printLine("Microsoft Windows [Version 10.0.1903.2009]", "sys", 15);
+    await printLine("(c) Корпорация Майкрософт. Все права защищены.", "sys", 15);
     await sleep(300);
-    await printLine("[SYSTEM] Обнаружен зашифрованный архив: ОБЪЕКТ_ЛИЯ", "", 20);
-    await printLine("[SECURITY] Требуется 4-значный PIN-код доступа.", "", 20);
-    await printLine("[HINT] Подсказка: день и месяц, когда мы начали встречаться.", "bold", 20);
+    await printLine("C:\\Users\\Admin> run classified_liya.exe --deep-scan", "bold", 22);
+    await sleep(400);
+    await printLine("[SYSTEM] Обнаружен зашифрованный архив: ОБЪЕКТ_ЛИЯ", "", 22);
+    await printLine("[SECURITY] Уровень защиты: МАКСИМАЛЬНЫЙ. Требуется PIN-код.", "", 22);
+    await printLine("[HINT] Подсказка: день и месяц, когда мы начали встречаться.", "bold", 22);
 
     const box = document.createElement('div'); box.className = 'pin-box'; box.id = 'pin-box';
-    box.innerHTML = `<div style="text-align:center;font-size:11px">ВВЕДИТЕ КОД ДОСТУПА:</div><div class="pin-disp" id="pin-disp">[ _ _ _ _ ]</div><div class="pad"><button class="key" onclick="pKey('1')">1</button><button class="key" onclick="pKey('2')">2</button><button class="key" onclick="pKey('3')">3</button><button class="key" onclick="pKey('4')">4</button><button class="key" onclick="pKey('5')">5</button><button class="key" onclick="pKey('6')">6</button><button class="key" onclick="pKey('7')">7</button><button class="key" onclick="pKey('8')">8</button><button class="key" onclick="pKey('9')">9</button><button class="key fn" onclick="pClr()">СБРОС</button><button class="key" onclick="pKey('0')">0</button><button class="key fn" onclick="pDel()">⌫</button></div>`;
+    box.innerHTML = `<div style="text-align:center;font-size:11px">ВВЕДИТЕ 4-ЗНАЧНЫЙ КОД ДОСТУПА:</div><div class="pin-disp" id="pin-disp">[ _ _ _ _ ]</div><div class="pad"><button class="key" onclick="pKey('1')">1</button><button class="key" onclick="pKey('2')">2</button><button class="key" onclick="pKey('3')">3</button><button class="key" onclick="pKey('4')">4</button><button class="key" onclick="pKey('5')">5</button><button class="key" onclick="pKey('6')">6</button><button class="key" onclick="pKey('7')">7</button><button class="key" onclick="pKey('8')">8</button><button class="key" onclick="pKey('9')">9</button><button class="key fn" onclick="pClr()">СБРОС</button><button class="key" onclick="pKey('0')">0</button><button class="key fn" onclick="pDel()">⌫</button></div>`;
     term.appendChild(box); scrollBottom();
 }
 
@@ -216,18 +223,373 @@ async function pKey(n) {
     if (pinLocked || pinStr.length >= 4) return;
     beep(750, 0.04); pinStr += n; updPinDisp();
     if (pinStr.length === 4) {
-        pinLocked = true; await sleep(220);
+        pinLocked = true; await sleep(250);
         if (pinStr === "1108") {
             beep(1100, 0.12); setAlert(false); document.getElementById('pin-box').remove();
-            await printLine("C:\\> PIN_ACCEPTED: Ключ [11.08] подтверждён.", "bold", 18);
+            await printLine("C:\\> PIN_ACCEPTED: Ключ [11.08] подтверждён.", "bold", 20);
             startHackSequence();
         } else {
             setAlert(true); beep(160, 0.28, 'sawtooth');
             await printLine("[ERROR] " + randErrors[Math.floor(Math.random() * randErrors.length)], "bold", 14);
             pinStr = ""; updPinDisp();
-            setTimeout(() => { setAlert(false); pinLocked = false; }, 1100);
+            setTimeout(() => { setAlert(false); pinLocked = false; }, 1200);
         }
     }
 }
 function pDel() { if (!pinLocked) { beep(500, 0.03); pinStr = pinStr.slice(0, -1); updPinDisp(); } }
 function pClr() { if (!pinLocked) { beep(450, 0.03); pinStr = ""; updPinDisp(); } }
+async function startHackSequence() {
+    await sleep(400);
+    await printLine("C:\\> Инициализация многоступенчатого взлома архива...", "", 22);
+    const stages = [
+        "[УРОВЕНЬ 1/4] Обход протоколов шифрования...",
+        "[УРОВЕНЬ 2/4] Синхронизация спутникового канала...",
+        "[УРОВЕНЬ 3/4] Извлечение скрытых параметров объекта...",
+        "[УРОВЕНЬ 4/4] Снятие грифа секретности..."
+    ];
+    const progLine = await printLine("[ПРОГРЕСС] [░░░░░░░░░░░░░░░░░░░░] 0%", "bold", 10);
+    for (let i = 0; i < stages.length; i++) {
+        await printLine(stages[i], "", 24);
+        const pct = (i + 1) * 25;
+        const filled = "█".repeat((i + 1) * 5) + "░".repeat(20 - (i + 1) * 5);
+        progLine.textContent = `[ПРОГРЕСС] [${filled}] ${pct}%`;
+        beep(700 + i * 90, 0.06);
+        await sleep(750);
+    }
+
+    await sleep(450);
+    await printLine("[SCAN] Расчёт индекса внешности объекта ЛИЯ...", "", 24);
+    await sleep(600);
+
+    setAlert(true); coolingActive = true; beep(150, 0.45, 'sawtooth');
+    await printLine("[WARN] Значение превысило лимит: 1000% (BUFFER_OVERFLOW)", "bold", 18);
+
+    const rsod = document.createElement('div'); rsod.className = 'rsod';
+    rsod.innerHTML = `<div style="font-weight:700;margin-bottom:6px">*** STOP: 0x00001903 (TOO_BEAUTIFUL_EXCEPTION) ***</div><div>КРИТИЧЕСКАЯ ПЕРЕГРУЗКА СЕРВЕРА: СЛИШКОМ КРАСИВО!</div><div style="margin-top:6px">Температура ядра: <span id="temp-val" style="font-weight:700">99°C</span> (КРИТИЧЕСКАЯ)</div><button class="cmd-btn danger" id="cool-btn" onclick="coolDown()">> [ НАЖМИТЕ ДЛЯ АВАРИЙНОГО ОХЛАЖДЕНИЯ (4) ]</button>`;
+    term.appendChild(rsod); scrollBottom();
+}
+
+async function coolDown() {
+    if (!coolingActive) return;
+    beep(620 + (4 - coolClicks) * 120, 0.07); coolClicks--; temp -= 16;
+    const tEl = document.getElementById('temp-val'), bEl = document.getElementById('cool-btn');
+    if (tEl) tEl.textContent = temp + "°C";
+    if (coolClicks > 0) bEl.textContent = `> [ ОХЛАЖДЕНИЕ... НАЖМИТЕ ЕЩЁ (${coolClicks}) ]`;
+    else {
+        coolingActive = false; bEl.disabled = true; bEl.textContent = "> [ ТЕМПЕРАТУРА В НОРМЕ: 35°C ]";
+        setAlert(false); beep(1050, 0.15);
+        await sleep(400);
+        await printLine("[DIAG] Запуск проверки повреждённых секторов памяти...", "sys", 20);
+        await sleep(450);
+        await printLine("  > Сектор 19... [ВОССТАНОВЛЕН]", "sys", 18);
+        await sleep(350);
+        await printLine("  > Сектор 03... [ВОССТАНОВЛЕН]", "sys", 18);
+        await sleep(350);
+        await printLine("  > Сектор 2009... [ВОССТАНОВЛЕН]", "sys", 18);
+        await sleep(450);
+        await printLine("[SYSTEM] Все сектора в норме. Досье готово к чтению.", "bold", 20);
+        showFileMenu("ОСНОВНЫЕ_ХАРАКТЕРИСТИКИ.DAT");
+    }
+}
+
+function showFileMenu(fname) {
+    const btn = document.createElement('button'); btn.className = 'cmd-btn'; btn.id = 'next-file-btn';
+    btn.textContent = `> [ ОТКРЫТЬ: ${fname} ]`; btn.onclick = openNextFile;
+    term.appendChild(btn); scrollBottom();
+}
+
+// Модуль 1: Мини-игра Перехват ключей (поймать 7 [*], не задеть [X])
+let gx = 9, gScore = 0, gItems = [], gTimer = null;
+function startMiniGame() {
+    const box = document.createElement('div'); box.className = 'mod-box'; box.id = 'game-box';
+    box.innerHTML = `
+        <div style="font-weight:700">FIREWALL_BREACH // ПОЙМАЙ 7 КЛЮЧЕЙ [*]</div>
+        <div style="font-size:10.5px;opacity:0.8">Уворачивайся от вирусов [X] | Собрано: <span id="g-score">0</span>/7</div>
+        <div class="game-scr" id="g-scr"></div>
+        <div class="g-ctrls">
+            <button class="g-btn" onclick="moveG(-2)">◄ ВЛЕВО</button>
+            <button class="g-btn" onclick="moveG(2)">ВПРАВО ►</button>
+        </div>
+    `;
+    term.appendChild(box); scrollBottom();
+    gx = 9; gScore = 0; gItems = [];
+    drawGame();
+
+    gTimer = setInterval(() => {
+        if (Math.random() < 0.65) {
+            gItems.push({ x: Math.floor(Math.random() * 19), y: 0, bad: Math.random() < 0.35 });
+        }
+        for (let i = gItems.length - 1; i >= 0; i--) {
+            gItems[i].y++;
+            if (gItems[i].y === 8 && Math.abs(gItems[i].x - gx) <= 1) {
+                if (gItems[i].bad) {
+                    setAlert(true); beep(150, 0.25, 'sawtooth');
+                    gScore = Math.max(0, gScore - 1);
+                    setTimeout(() => setAlert(false), 500);
+                } else {
+                    beep(980, 0.06);
+                    gScore++;
+                }
+                document.getElementById('g-score').textContent = gScore;
+                gItems.splice(i, 1);
+            } else if (gItems[i].y > 8) {
+                gItems.splice(i, 1);
+            }
+        }
+        drawGame();
+        if (gScore >= 7) {
+            clearInterval(gTimer);
+            beep(1200, 0.16);
+            box.innerHTML = `<div style="font-weight:700">[SUCCESS] ВСЕ 7 КЛЮЧЕЙ ПЕРЕХВАЧЕНЫ! ЗАЩИТА СНЯТА.</div>`;
+            showFileMenu("RADAR.SYS (ПЕЛЕНГАТОР)");
+        }
+    }, 280);
+}
+
+function moveG(dx) {
+    gx = Math.max(1, Math.min(17, gx + dx));
+    beep(650, 0.02);
+    drawGame();
+}
+
+function drawGame() {
+    const scr = document.getElementById('g-scr');
+    if (!scr) return;
+    let lines = [];
+    for (let y = 0; y < 9; y++) {
+        let row = Array(19).fill(' ');
+        if (y === 8) { row[gx - 1] = '['; row[gx] = '='; row[gx + 1] = ']'; }
+        for (const it of gItems) if (it.y === y) row[it.x] = it.bad ? 'X' : '*';
+        lines.push('|' + row.join('') + '|');
+    }
+    scr.textContent = lines.join('\n');
+}
+
+// Модуль 2: Круговой ASCII-радар
+async function runRadar() {
+    const box = document.createElement('div'); box.className = 'mod-box';
+    box.innerHTML = `<div style="font-weight:700">RADAR.SYS // СКАНИРОВАНИЕ КООРДИНАТ</div><div class="radar-scr" id="r-scr"></div><div id="r-res" style="font-weight:700">Поиск целей...</div>`;
+    term.appendChild(box); scrollBottom();
+
+    const R = 6;
+    for (let step = 0; step < 18; step++) {
+        const ang = (step / 18) * Math.PI * 2;
+        let out = [];
+        for (let y = -R; y <= R; y++) {
+            let line = "";
+            for (let x = -R * 2; x <= R * 2; x++) {
+                const nx = x / 2, d = Math.hypot(nx, y);
+                if (Math.abs(d - R) < 0.45) line += ".";
+                else if (x === 0 && y === 0) line += "@";
+                else if (x === 4 && y === -2 && step > 6) line += "♥";
+                else {
+                    const a = Math.atan2(y, nx);
+                    const diff = Math.abs(((a - ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+                    line += (d < R && diff < 0.35) ? "/" : " ";
+                }
+            }
+            out.push(line);
+        }
+        document.getElementById('r-scr').textContent = out.join('\n');
+        if (step % 3 === 0) beep(820, 0.03, 'sine');
+        await sleep(160);
+    }
+    document.getElementById('r-res').textContent = "ЦЕЛЬ ОБНАРУЖЕНА: ЛИЯ // ДИСТАНЦИЯ: 0 МЕТРОВ В СЕРДЦЕ (СИГНАЛ 100%)";
+    beep(1100, 0.12);
+}
+// Модуль 3: Дешифратор скрытого послания
+function startDecryptor() {
+    const target = "ТЫ ЛУЧШЕЕ, ЧТО СЛУЧИЛОСЬ СО МНОЙ В ЭТОМ ГОДУ ❤️";
+    const chars = "#@$%98&*!?/\\01XZ";
+    let revealed = 0;
+
+    const box = document.createElement('div'); box.className = 'mod-box'; box.id = 'dec-box';
+    box.innerHTML = `
+        <div style="font-weight:700">DECRYPT_MSG.EXE // РАСШИФРОВКА ПОСЛАНИЯ</div>
+        <div class="dec-text" id="dec-out"></div>
+        <button class="cmd-btn" id="dec-btn" onclick="stepDecrypt()">> [ НАЖМИТЕ ДЛЯ РАСШИФРОВКИ БЛОКА (0/4) ]</button>
+    `;
+    term.appendChild(box); scrollBottom();
+
+    const iv = setInterval(() => {
+        const out = document.getElementById('dec-out');
+        if (!out) { clearInterval(iv); return; }
+        let s = "";
+        for (let i = 0; i < target.length; i++) {
+            if (i < revealed || target[i] === ' ') s += target[i];
+            else s += chars[Math.floor(Math.random() * chars.length)];
+        }
+        out.textContent = s;
+        if (revealed >= target.length) clearInterval(iv);
+    }, 65);
+
+    window.stepDecrypt = function() {
+        beep(860 + revealed * 8, 0.06);
+        revealed += Math.ceil(target.length / 4);
+        const stepNum = Math.min(4, Math.ceil(revealed / (target.length / 4)));
+        const btn = document.getElementById('dec-btn');
+        if (revealed >= target.length) {
+            revealed = target.length;
+            btn.disabled = true;
+            btn.textContent = "> [ СООБЩЕНИЕ ПОЛНОСТЬЮ РАСШИФРОВАНО ]";
+            beep(1150, 0.15);
+            showFileMenu("ПРОГНОЗ_СИСТЕМЫ.AI");
+        } else {
+            btn.textContent = `> [ НАЖМИТЕ ДЛЯ РАСШИФРОВКИ БЛОКА (${stepNum}/4) ]`;
+        }
+    };
+}
+
+// Модуль 4: Генератор случайных фактов о Лие
+const liyaFacts = [
+    "ФАКТ #01: Официально признана главным источником хорошего настроения автора.",
+    "ФАКТ #02: Способна выиграть любой спор одним взглядом (точность 99.9%).",
+    "ФАКТ #03: Уровень обаяния нарушает законы физики и протоколы безопасности.",
+    "ФАКТ #04: Единственный человек, ради которого автор готов не спать до утра.",
+    "ФАКТ #05: Попытка найти у неё минусы снова привела к ошибке 404.",
+    "ФАКТ #06: Статус в системе: вне конкуренции и вне любых рейтингов."
+];
+let factIdx = 0;
+function spinFact() {
+    beep(940, 0.06);
+    const out = document.getElementById('fact-out');
+    if (!out) return;
+    out.textContent = liyaFacts[factIdx % liyaFacts.length];
+    factIdx++;
+    scrollBottom();
+}
+
+async function openNextFile() {
+    const btn = document.getElementById('next-file-btn'); if (btn) btn.remove();
+    beep(880, 0.06); stepFiles++;
+
+    if (stepFiles === 1) {
+        await printLine("C:\\> type ОСНОВНЫЕ_ХАРАКТЕРИСТИКИ.DAT", "bold", 20);
+        await printLine("ОБЪЕКТ: ЛИЯ // ВЕРСИЯ ПРОШИВКИ: v19.03.09", "bold", 18);
+        const stats = [
+            ["Красота (переполнение)", "1000%", "[████████████████████]"],
+            ["Влияние на автора сайта", "1903%", "[████████████████████]"],
+            ["Индекс харизмы", "200.9%", "[███████████████████░]"],
+            ["Сарказм и вредность", "19.03%", "[████░░░░░░░░░░░░░░░░]"]
+        ];
+        for (const [name, val, bar] of stats) {
+            const w = document.createElement('div'); w.className = 'bar-wrap';
+            w.innerHTML = `<div class="bar-lbl"><span>${name}</span><b>${val}</b></div><div class="bar-ascii">${bar}</div>`;
+            term.appendChild(w); scrollBottom(); beep(950, 0.03); await sleep(420);
+        }
+        showFileMenu("СЛАБЫЕ_МЕСТА_ОБЪЕКТА.LOG");
+    } else if (stepFiles === 2) {
+        await printLine("C:\\> type СЛАБЫЕ_МЕСТА_ОБЪЕКТА.LOG", "bold", 20);
+        await sleep(350);
+        setAlert(true); beep(190, 0.25, 'sawtooth');
+        await printLine("[ERROR 404]: Файл пуст. Недостатков у объекта ЛИЯ не обнаружено.", "bold", 22);
+        await printLine("[NOTE]: Вызывает полную потерю логики у создателя сайта.", "", 22);
+        await sleep(1500); setAlert(false);
+        showFileMenu("СКРЫТЫЕ_ПРОТОКОЛЫ.SYS");
+    } else if (stepFiles === 3) {
+        await printLine("C:\\> type СКРЫТЫЕ_ПРОТОКОЛЫ.SYS", "bold", 20);
+        const protos = [
+            "• ПРОТОКОЛ #1: Мгновенно меняет настроение автора одним сообщением.",
+            "• ПРОТОКОЛ #2: Уровень сопротивления в спорах — 99.9% (всегда права).",
+            "• ПРОТОКОЛ #3: Вызывает критическую зависимость при долгом отсутствии."
+        ];
+        for (const p of protos) { await printLine(p, "", 24); await sleep(550); }
+        showFileMenu("ПЕРЕХВАТ_СИГНАЛА.WAV");
+    } else if (stepFiles === 4) {
+        await printLine("C:\\> play ПЕРЕХВАТ_СИГНАЛА.WAV --decode", "bold", 20);
+        const eq = document.createElement('div'); eq.className = 'mod-box'; eq.style.whiteSpace = 'pre';
+        term.appendChild(eq); scrollBottom();
+
+        const freqs =;
+        for (let f = 0; f < 16; f++) {
+            let rows = ["", "", "", ""];
+            for (let col = 0; col < 22; col++) {
+                const h = Math.floor(Math.random() * 4) + 1;
+                for (let r = 0; r < 4; r++) rows[3 - r] += (r < h ? "█" : " ") + " ";
+            }
+            eq.textContent = `[ ЧАСТОТА: ${1903 + f * 7} Hz // ДЕКОДИРОВАНИЕ... ]\n` + rows.join("\n");
+            if (f % 2 === 0) beep(freqs[(f / 2) % freqs.length], 0.08, 'sine');
+            await sleep(160);
+        }
+        eq.textContent = "[ СИГНАЛ РАСШИФРОВАН: 100% ]";
+        await printLine("> РАСШИФРОВКА АУДИО: «Рядом с тобой любой день становится особенным».", "bold", 24);
+        await sleep(500);
+        showFileMenu("FIREWALL_BREACH.EXE (МИНИ-ИГРА)");
+    } else if (stepFiles === 5) {
+        await printLine("C:\\> exec FIREWALL_BREACH.EXE", "bold", 20);
+        startMiniGame();
+    } else if (stepFiles === 6) {
+        await printLine("C:\\> run RADAR.SYS", "bold", 20);
+        await runRadar();
+        await sleep(400);
+        showFileMenu("DECRYPT_MSG.EXE (ДЕШИФРАТОР)");
+    } else if (stepFiles === 7) {
+        await printLine("C:\\> exec DECRYPT_MSG.EXE", "bold", 20);
+        startDecryptor();
+    } else if (stepFiles === 8) {
+        await printLine("C:\\> run ПРОГНОЗ_СИСТЕМЫ.AI --simulate", "bold", 20);
+        await sleep(400);
+        await printLine("  > Расчёт совместных моментов... 100%", "", 22);
+        await sleep(400);
+        await printLine("  > Вероятность скуки рядом с объектом... 0.00%", "", 22);
+        await sleep(400);
+        await printLine("  > Итоговый вердикт ИИ: СОВМЕСТИМОСТЬ АБСОЛЮТНАЯ.", "bold", 22);
+        await sleep(450);
+        showFileMenu("ТАЙМЕР_ОТНОШЕНИЙ.EXE");
+    } else if (stepFiles === 9) {
+        await printLine("C:\\> exec ТАЙМЕР_ОТНОШЕНИЙ.EXE --since=11.08.2026", "bold", 20);
+        const tBox = document.createElement('div'); tBox.className = 'timer-box';
+        tBox.innerHTML = `<div style="font-size:11px">ВРЕМЯ ВМЕСТЕ (С 11.08.2026):</div><div class="timer-val" id="live-timer">расчёт...</div>`;
+        term.appendChild(tBox);
+
+        const startDate = new Date(2026, 7, 11, 0, 0, 0);
+        function updTimer() {
+            const diff = Math.max(0, Date.now() - startDate.getTime());
+            const d = Math.floor(diff / 86400000), h = Math.floor((diff / 3600000) % 24);
+            const m = Math.floor((diff / 60000) % 60), s = Math.floor((diff / 1000) % 60);
+            const el = document.getElementById('live-timer');
+            if (el) el.textContent = `${d} дн. ${String(h).padStart(2,'0')} ч. ${String(m).padStart(2,'0')} мин. ${String(s).padStart(2,'0')} сек.`;
+        }
+        updTimer(); setInterval(updTimer, 1000);
+
+        const actions = document.createElement('div'); actions.id = 'final-actions';
+        actions.innerHTML = `<button class="cmd-btn" onclick="finalConfirm()">> [ ПОДТВЕРДИТЬ ДОСЬЕ И ПОЛУЧИТЬ КРИПТО-КУПОН ]</button><button class="cmd-btn danger" id="del-cmd" onclick="finalDelete()">> [ УДАЛИТЬ ФАЙЛ ЛИЯ.DAT ]</button>`;
+        term.appendChild(actions); scrollBottom();
+    }
+}
+
+async function finalDelete() {
+    setAlert(true); beep(160, 0.25, 'sawtooth'); delCount++;
+    const errs = ["[ACCESS_DENIED]: Недостаточно прав для удаления объекта ЛИЯ.", "[FATAL_ERROR]: Файл защищён на уровне ядра. Удаление заблокировано."];
+    await printLine(errs[Math.min(delCount - 1, 1)], "bold", 16);
+    if (delCount >= 2) { const b = document.getElementById('del-cmd'); if (b) { b.disabled = true; b.textContent = "> [ КОМАНДА УДАЛЕНИЯ ЗАБЛОКИРОВАНА СИСТЕМОЙ ]"; } }
+    setTimeout(() => setAlert(false), 1300);
+}
+
+async function finalConfirm() {
+    setAlert(false); beep(1150, 0.18);
+    const act = document.getElementById('final-actions'); if (act) act.remove();
+    await printLine("C:\\> STATUS: ДОСТУП ЗАКРЕПЛЁН // ОБЪЕКТ: МОЯ.", "bold", 22);
+
+    const cp = document.createElement('div'); cp.className = 'coupon';
+    cp.innerHTML = `
+        <div style="font-size:11px;opacity:0.85">СЕРТИФИКАТ ВЛАДЕЛЬЦА ДОСЬЕ</div>
+        <div class="coupon-key">KEY: LIYA-1903-1108-VIP</div>
+        <div style="font-size:12px;line-height:1.45">Даёт право на <b>1 любое желание</b> без права отказа со стороны автора сайта.<br>Срок действия: <b>БЕССРОЧНО</b>.</div>
+    `;
+    term.appendChild(cp);
+
+    const fBox = document.createElement('div'); fBox.className = 'mod-box';
+    fBox.innerHTML = `
+        <div style="font-weight:700;margin-bottom:4px">FACT_GEN.EXE // ГЕНЕРАТОР ФАКТОВ О ЛИЕ</div>
+        <div id="fact-out" style="min-height:34px;font-size:11.5px;margin-bottom:6px">Нажми на кнопку ниже, чтобы сгенерировать факт...</div>
+        <button class="cmd-btn" onclick="spinFact()">> [ СГЕНЕРИРОВАТЬ СЛУЧАЙНЫЙ ФАКТ ]</button>
+    `;
+    term.appendChild(fBox);
+    scrollBottom();
+}
+
+boot();
+</script>
+</body>
+</html>
