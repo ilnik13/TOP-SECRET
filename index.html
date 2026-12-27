@@ -49,13 +49,15 @@ body.alert .win{background:rgba(16,3,3,0.96)!important;animation:shake 0.3s}
 .bar-wrap{margin:3px 0 7px}
 .bar-lbl{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px}
 .bar-ascii{font-size:10.5px;letter-spacing:0.5px}
-.mod-box{border:1px dashed var(--c);padding:9px;margin:6px 0;background:var(--tint);font-size:11.5px;text-align:center}
-.game-scr{font-size:11.5px;line-height:1.15;white-space:pre;display:inline-block;text-align:left;margin:6px 0;padding:6px;border:1px solid var(--c);background:#000}
-.g-ctrls{display:flex;gap:10px;justify-content:center;margin-top:6px}
-.g-btn{flex:1;max-width:120px;height:42px;border:1px solid var(--c);background:transparent;color:var(--c);font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.mod-box{border:1px dashed var(--c);padding:10px;margin:6px 0;background:var(--tint);font-size:11.5px;text-align:center}
+.sw-row{display:flex;justify-content:space-between;align-items:center;padding:7px 8px;border:1px solid var(--c);margin-top:6px;cursor:pointer;user-select:none;touch-action:manipulation}
+.sw-state{font-weight:700;padding:2px 6px;border:1px solid var(--c)}
+.sw-state.on{background:var(--c);color:#000}
+.wave-scr{font-size:11px;line-height:1.15;white-space:pre;margin:8px 0;padding:6px;border:1px solid var(--c);background:#000;overflow:hidden}
+.g-ctrls{display:flex;gap:8px;justify-content:center;margin-top:6px}
+.g-btn{flex:1;height:40px;border:1px solid var(--c);background:transparent;color:var(--c);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .g-btn:active{background:var(--c);color:#000}
-.radar-scr{font-size:10.5px;line-height:1.1;white-space:pre;display:inline-block;margin:6px 0}
-.dec-text{font-size:13px;font-weight:700;letter-spacing:1px;padding:8px;border:1px solid var(--c);margin:6px 0;word-break:break-word}
+.callsign-badge{font-size:18px;font-weight:700;letter-spacing:3px;padding:8px 14px;border:2px solid var(--c);display:inline-block;margin:8px 0;background:#000}
 .timer-box{border:1px solid var(--c);padding:10px;margin:8px 0;text-align:center;background:var(--tint)}
 .timer-val{font-size:14px;font-weight:700;margin-top:4px;letter-spacing:0.8px}
 .coupon{border:2px dashed var(--c);padding:12px;margin-top:8px;background:var(--tint);text-align:center}
@@ -131,14 +133,14 @@ const normalProcs = new Array(
     "[KERN] watchdog_timer: heartbeat normal",
     "[IO] reading sector_19_03... checksum valid",
     "[SEC] firewall_bypass: port 443 tunnel active",
-    "[PROC] neural_core.dll -> idle_state"
+    "[PROC] callsign_db.dll -> agent_LEYKA ready"
 );
 const alertProcs = new Array(
     "[ERR 0x1903] CPU_TEMP_CRITICAL: 99°C OVERLOAD!",
     "[WARN] TOO_BEAUTIFUL_EXCEPTION in module LIYA.SYS",
     "[FAIL] memory_dump: stack overflow at 1000%",
     "[ALERT] kernel_panic: cooling required immediately!",
-    "[CRIT] fan_speed: MAX_RPM // thermal throttling"
+    "[CRIT] polygraph_alert: deception detected!"
 );
 
 setInterval(() => {
@@ -198,7 +200,6 @@ async function tryClose() {
     await printLine(msgs[Math.min(closeCount - 1, 1)], 'bold', 16);
     setTimeout(() => { if (!coolingActive) setAlert(false); }, 1800);
 }
-
 async function boot() {
     await printLine("Microsoft Windows [Version 10.0.1903.2009]", "sys", 15);
     await printLine("(c) Корпорация Майкрософт. Все права защищены.", "sys", 15);
@@ -238,6 +239,7 @@ async function pKey(n) {
 }
 function pDel() { if (!pinLocked) { beep(500, 0.03); pinStr = pinStr.slice(0, -1); updPinDisp(); } }
 function pClr() { if (!pinLocked) { beep(450, 0.03); pinStr = ""; updPinDisp(); } }
+
 async function startHackSequence() {
     await sleep(400);
     await printLine("C:\\> Инициализация многоступенчатого взлома архива...", "", 22);
@@ -297,153 +299,162 @@ function showFileMenu(fname) {
     btn.textContent = `> [ ОТКРЫТЬ: ${fname} ]`; btn.onclick = openNextFile;
     term.appendChild(btn); scrollBottom();
 }
-
-let gx = 9, gScore = 0, gItems = new Array(), gTimer = null;
-function startMiniGame() {
-    const box = document.createElement('div'); box.className = 'mod-box'; box.id = 'game-box';
+let swStates = new Array(false, false, false);
+function startSafeLock() {
+    swStates = new Array(false, false, false);
+    const box = document.createElement('div'); box.className = 'mod-box'; box.id = 'safe-box';
     box.innerHTML = `
-        <div style="font-weight:700">FIREWALL_BREACH // ПОЙМАЙ 7 КЛЮЧЕЙ [*]</div>
-        <div style="font-size:10.5px;opacity:0.8">Уворачивайся от вирусов [X] | Собрано: <span id="g-score">0</span>/7</div>
-        <div class="game-scr" id="g-scr"></div>
+        <div style="font-weight:700;margin-bottom:4px">SAFE_LOCK.SYS // БЛОКИРОВКА ЯДРА</div>
+        <div style="font-size:10.5px;opacity:0.85;margin-bottom:6px">Активируйте все 3 тумблера для продолжения</div>
+        <div class="sw-row" onclick="toggleSw(0)"><span>#1 ДОСТУП К СЕРДЦУ</span><span class="sw-state" id="sw-0">OFF</span></div>
+        <div class="sw-row" onclick="toggleSw(1)"><span>#2 РЕЖИМ «ВСЕГДА ПРАВА»</span><span class="sw-state" id="sw-1">OFF</span></div>
+        <div class="sw-row" onclick="toggleSw(2)"><span>#3 БЛОКИРОВКА ОТКАЗОВ</span><span class="sw-state" id="sw-2">OFF</span></div>
+        <div id="sw-err" style="color:#ff2a2a;font-size:11px;font-weight:700;margin-top:6px"></div>
+        <button class="cmd-btn" onclick="checkSafeLock()">> [ СНЯТЬ БЛОКИРОВКУ СЕЙФА ]</button>
+    `;
+    term.appendChild(box); scrollBottom();
+}
+
+function toggleSw(idx) {
+    swStates[idx] = !swStates[idx];
+    beep(swStates[idx] ? 920 : 520, 0.05);
+    const el = document.getElementById('sw-' + idx);
+    if (el) { el.textContent = swStates[idx] ? 'ON' : 'OFF'; el.classList.toggle('on', swStates[idx]); }
+    const err = document.getElementById('sw-err');
+    if (err) err.textContent = "";
+}
+
+async function checkSafeLock() {
+    if (swStates[0] && swStates[1] && swStates[2]) {
+        beep(1150, 0.15); setAlert(false);
+        const box = document.getElementById('safe-box');
+        if (box) box.innerHTML = `<div style="font-weight:700">[UNLOCKED] ВСЕ 3 ПРОТОКОЛА АКТИВИРОВАНЫ. ДОСТУП ОТКРЫТ!</div>`;
+        showFileMenu("FREQ_SYNC.EXE (КАЛИБРОВКА ВОЛНЫ)");
+    } else {
+        setAlert(true); beep(160, 0.25, 'sawtooth');
+        const err = document.getElementById('sw-err');
+        if (err) err.textContent = "ERR_LOCKED: Включите все 3 тумблера в положение ON!";
+        setTimeout(() => setAlert(false), 900);
+    }
+}
+
+let curFreq = 1898.09, waveTimer = null, wavePhase = 0;
+function startFreqSync() {
+    curFreq = 1898.09;
+    const box = document.createElement('div'); box.className = 'mod-box'; box.id = 'freq-box';
+    box.innerHTML = `
+        <div style="font-weight:700">FREQ_SYNC.EXE // НАСТРОЙКА РЕЗОНАНСА</div>
+        <div style="font-size:10.5px;opacity:0.85">Эталон: <b>1903.09 Hz</b> | Текущая: <b id="f-cur">1898.09 Hz</b></div>
+        <div class="wave-scr" id="w-scr"></div>
         <div class="g-ctrls">
-            <button class="g-btn" onclick="moveG(-2)">◄ ВЛЕВО</button>
-            <button class="g-btn" onclick="moveG(2)">ВПРАВО ►</button>
+            <button class="g-btn" onclick="adjFreq(-1)">◄ -1.0 Hz</button>
+            <button class="g-btn" onclick="adjFreq(1)">+1.0 Hz ►</button>
         </div>
     `;
     term.appendChild(box); scrollBottom();
-    gx = 9; gScore = 0; gItems = new Array();
-    drawGame();
 
-    gTimer = setInterval(() => {
-        if (Math.random() < 0.65) {
-            gItems.push({ x: Math.floor(Math.random() * 19), y: 0, bad: Math.random() < 0.35 });
+    waveTimer = setInterval(() => {
+        wavePhase += 0.35;
+        const diff = Math.abs(curFreq - 1903.09);
+        const cols = 26, rows = 5;
+        let grid = new Array();
+        for (let r = 0; r < rows; r++) grid.push(Array(cols).fill(' '));
+        for (let x = 0; x < cols; x++) {
+            const yTarget = Math.round(2 + Math.sin(x * 0.45 + wavePhase) * 1.8);
+            const yUser = Math.round(2 + Math.sin(x * (0.45 + diff * 0.08) + wavePhase * (1 + diff * 0.1)) * 1.8);
+            if (grid[yTarget]) grid[yTarget][x] = '.';
+            if (grid[yUser]) grid[yUser][x] = diff < 0.1 ? '█' : '~';
         }
-        for (let i = gItems.length - 1; i >= 0; i--) {
-            gItems[i].y++;
-            if (gItems[i].y === 8 && Math.abs(gItems[i].x - gx) <= 1) {
-                if (gItems[i].bad) {
-                    setAlert(true); beep(150, 0.25, 'sawtooth');
-                    gScore = Math.max(0, gScore - 1);
-                    setTimeout(() => setAlert(false), 500);
-                } else {
-                    beep(980, 0.06);
-                    gScore++;
-                }
-                document.getElementById('g-score').textContent = gScore;
-                gItems.splice(i, 1);
-            } else if (gItems[i].y > 8) {
-                gItems.splice(i, 1);
-            }
-        }
-        drawGame();
-        if (gScore >= 7) {
-            clearInterval(gTimer);
-            beep(1200, 0.16);
-            box.innerHTML = `<div style="font-weight:700">[SUCCESS] ВСЕ 7 КЛЮЧЕЙ ПЕРЕХВАЧЕНЫ! ЗАЩИТА СНЯТА.</div>`;
-            showFileMenu("RADAR.SYS (ПЕЛЕНГАТОР)");
-        }
-    }, 280);
+        const scr = document.getElementById('w-scr');
+        if (scr) scr.textContent = grid.map(r => r.join('')).join('\n');
+    }, 80);
 }
 
-function moveG(dx) {
-    gx = Math.max(1, Math.min(17, gx + dx));
-    beep(650, 0.02);
-    drawGame();
-}
-
-function drawGame() {
-    const scr = document.getElementById('g-scr');
-    if (!scr) return;
-    let lines = new Array();
-    for (let y = 0; y < 9; y++) {
-        let row = Array(19).fill(' ');
-        if (y === 8) { row[gx - 1] = '['; row[gx] = '='; row[gx + 1] = ']'; }
-        for (const it of gItems) if (it.y === y) row[it.x] = it.bad ? 'X' : '*';
-        lines.push('|' + row.join('') + '|');
+function adjFreq(delta) {
+    curFreq = Math.round((curFreq + delta) * 100) / 100;
+    beep(740 + (curFreq - 1895) * 25, 0.05, 'sine');
+    const el = document.getElementById('f-cur');
+    if (el) el.textContent = curFreq.toFixed(2) + " Hz";
+    if (Math.abs(curFreq - 1903.09) < 0.05) {
+        clearInterval(waveTimer);
+        beep(1200, 0.16);
+        const box = document.getElementById('freq-box');
+        if (box) box.innerHTML = `<div style="font-weight:700">[RESONANCE 100%] ЧАСТОТА 1903.09 Hz ПОЙМАНА! СИГНАЛ СТАБИЛЕН.</div>`;
+        showFileMenu("POLYGRAPH.SYS (ДЕТЕКТОР ЛЖИ)");
     }
-    scr.textContent = lines.join('\n');
 }
 
-async function runRadar() {
-    const box = document.createElement('div'); box.className = 'mod-box';
-    box.innerHTML = `<div style="font-weight:700">RADAR.SYS // СКАНИРОВАНИЕ КООРДИНАТ</div><div class="radar-scr" id="r-scr"></div><div id="r-res" style="font-weight:700">Поиск целей...</div>`;
-    term.appendChild(box); scrollBottom();
-
-    const R = 6;
-    for (let step = 0; step < 18; step++) {
-        const ang = (step / 18) * Math.PI * 2;
-        let out = new Array();
-        for (let y = -R; y <= R; y++) {
-            let line = "";
-            for (let x = -R * 2; x <= R * 2; x++) {
-                const nx = x / 2, d = Math.hypot(nx, y);
-                if (Math.abs(d - R) < 0.45) line += ".";
-                else if (x === 0 && y === 0) line += "@";
-                else if (x === 4 && y === -2 && step > 6) line += "♥";
-                else {
-                    const a = Math.atan2(y, nx);
-                    const diff = Math.abs(((a - ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-                    line += (d < R && diff < 0.35) ? "/" : " ";
-                }
-            }
-            out.push(line);
-        }
-        document.getElementById('r-scr').textContent = out.join('\n');
-        if (step % 3 === 0) beep(820, 0.03, 'sine');
-        await sleep(160);
-    }
-    document.getElementById('r-res').textContent = "ЦЕЛЬ ОБНАРУЖЕНА: ЛИЯ // ДИСТАНЦИЯ: 0 МЕТРОВ В СЕРДЦЕ (СИГНАЛ 100%)";
-    beep(1100, 0.12);
-}
-function startDecryptor() {
-    const target = "ТЫ ЛУЧШЕЕ, ЧТО СЛУЧИЛОСЬ СО МНОЙ В ЭТОМ ГОДУ ❤️";
-    const chars = "#@$%98&*!?/\\01XZ";
-    let revealed = 0;
-
-    const box = document.createElement('div'); box.className = 'mod-box'; box.id = 'dec-box';
+let polyTimer = null, polyPanic = false;
+function startPolygraph() {
+    const box = document.createElement('div'); box.className = 'mod-box'; box.id = 'poly-box';
     box.innerHTML = `
-        <div style="font-weight:700">DECRYPT_MSG.EXE // РАСШИФРОВКА ПОСЛАНИЯ</div>
-        <div class="dec-text" id="dec-out"></div>
-        <button class="cmd-btn" id="dec-btn" onclick="stepDecrypt()">> [ НАЖМИТЕ ДЛЯ РАСШИФРОВКИ БЛОКА (0/4) ]</button>
+        <div style="font-weight:700">POLYGRAPH.SYS // ДЕТЕКТОР ЛЖИ</div>
+        <div style="margin:5px 0;font-weight:700">ВОПРОС: «Автор этого сайта — лучший парень?»</div>
+        <div class="wave-scr" id="p-scr"></div>
+        <div id="p-msg" style="font-size:11px;font-weight:700;min-height:16px"></div>
+        <div class="g-ctrls" id="p-btns">
+            <button class="g-btn" onclick="ansPoly(true)">[ ДА ]</button>
+            <button class="g-btn" style="border-color:#ff2a2a;color:#ff2a2a" onclick="ansPoly(false)">[ НЕТ ]</button>
+        </div>
     `;
     term.appendChild(box); scrollBottom();
 
-    const iv = setInterval(() => {
-        const out = document.getElementById('dec-out');
-        if (!out) { clearInterval(iv); return; }
-        let s = "";
-        for (let i = 0; i < target.length; i++) {
-            if (i < revealed || target[i] === ' ') s += target[i];
-            else s += chars[Math.floor(Math.random() * chars.length)];
+    let pulseStep = 0;
+    const pat = new Array(2, 2, 1, 0, 4, 1, 2, 2, 2, 2);
+    polyTimer = setInterval(() => {
+        pulseStep++;
+        const cols = 26, rows = 5;
+        let grid = new Array();
+        for (let r = 0; r < rows; r++) grid.push(Array(cols).fill(' '));
+        for (let x = 0; x < cols; x++) {
+            const y = polyPanic ? Math.floor(Math.random() * 5) : pat[(x + pulseStep) % pat.length];
+            grid[y][x] = polyPanic ? '!' : '▲';
         }
-        out.textContent = s;
-        if (revealed >= target.length) clearInterval(iv);
-    }, 65);
+        const scr = document.getElementById('p-scr');
+        if (scr) scr.textContent = grid.map(r => r.join('')).join('\n');
+    }, 95);
+}
 
-    window.stepDecrypt = function() {
-        beep(860 + revealed * 8, 0.06);
-        revealed += Math.ceil(target.length / 4);
-        const stepNum = Math.min(4, Math.ceil(revealed / (target.length / 4)));
-        const btn = document.getElementById('dec-btn');
-        if (revealed >= target.length) {
-            revealed = target.length;
-            btn.disabled = true;
-            btn.textContent = "> [ СООБЩЕНИЕ ПОЛНОСТЬЮ РАСШИФРОВАНО ]";
-            beep(1150, 0.15);
-            showFileMenu("ПРОГНОЗ_СИСТЕМЫ.AI");
-        } else {
-            btn.textContent = `> [ НАЖМИТЕ ДЛЯ РАСШИФРОВКИ БЛОКА (${stepNum}/4) ]`;
-        }
-    };
+function ansPoly(isYes) {
+    const msg = document.getElementById('p-msg');
+    if (isYes) {
+        clearInterval(polyTimer); polyPanic = false; setAlert(false); beep(1150, 0.16);
+        const box = document.getElementById('poly-box');
+        if (box) box.innerHTML = `<div style="font-weight:700">[TRUTH 100%] ПОЛИГРАФ ПОДТВЕРДИЛ: ОТВЕТ АБСОЛЮТНО ИСКРЕННИЙ!</div>`;
+        showFileMenu("CALLSIGN.EXE (ПРИСВОЕНИЕ ПОЗЫВНОГО)");
+    } else {
+        polyPanic = true; setAlert(true); beep(150, 0.35, 'sawtooth');
+        if (msg) msg.textContent = "⚠ ОБНАРУЖЕНА ЛОЖЬ! ПУЛЬС 220 УД/МИН. ПОПРОБУЙТЕ ЕЩЁ РАЗ.";
+        setTimeout(() => { polyPanic = false; setAlert(false); }, 1100);
+    }
+}
+async function runCallsign() {
+    const box = document.createElement('div'); box.className = 'mod-box';
+    box.innerHTML = `
+        <div style="font-weight:700">CALLSIGN.EXE // ГЕНЕРАЦИЯ ПОЗЫВНОГО АГЕНТА</div>
+        <div style="font-size:11px;margin-top:4px">Анализ характера, привычек и уровня влияния...</div>
+        <div class="callsign-badge" id="cs-val">SCANNING...</div>
+        <div id="cs-sub" style="font-size:11px;opacity:0.85">Подбор уникального шифра...</div>
+    `;
+    term.appendChild(box); scrollBottom();
+
+    const pool = new Array("АГЕНТ_01", "ВАЛЬКИРИЯ", "ШТОРМ", "КОМЕТА", "ЛЕЙКА");
+    for (let i = 0; i < 12; i++) {
+        document.getElementById('cs-val').textContent = i < 10 ? pool[i % 4] : "« Л Е Й К А »";
+        beep(780 + i * 25, 0.04);
+        await sleep(120);
+    }
+    beep(1200, 0.16);
+    document.getElementById('cs-sub').innerHTML = "ОФИЦИАЛЬНЫЙ ПОЗЫВНОЙ ПРИСВОЕН: <b>ЛЕЙКА</b> // СТАТУС: ЭЛИТА";
 }
 
 const liyaFacts = new Array(
-    "ФАКТ #01: Официально признана главным источником хорошего настроения автора.",
-    "ФАКТ #02: Способна выиграть любой спор одним взглядом (точность 99.9%).",
-    "ФАКТ #03: Уровень обаяния нарушает законы физики и протоколы безопасности.",
-    "ФАКТ #04: Единственный человек, ради которого автор готов не спать до утра.",
-    "ФАКТ #05: Попытка найти у неё минусы снова привела к ошибке 404.",
-    "ФАКТ #06: Статус в системе: вне конкуренции и вне любых рейтингов."
+    "ФАКТ #01 (Агент ЛЕЙКА): Главный источник хорошего настроения автора сайта.",
+    "ФАКТ #02 (Агент ЛЕЙКА): Способна выиграть любой спор одним взглядом (99.9%).",
+    "ФАКТ #03 (Агент ЛЕЙКА): Уровень обаяния нарушает законы физики и протоколы.",
+    "ФАКТ #04 (Агент ЛЕЙКА): Единственный человек, ради которого не жалко не спать.",
+    "ФАКТ #05 (Агент ЛЕЙКА): Попытка найти минусы снова выдала ошибку 404.",
+    "ФАКТ #06 (Агент ЛЕЙКА): Статус в системе: вне конкуренции и вне рейтингов."
 );
 let factIdx = 0;
 function spinFact() {
@@ -510,19 +521,22 @@ async function openNextFile() {
         eq.textContent = "[ СИГНАЛ РАСШИФРОВАН: 100% ]";
         await printLine("> РАСШИФРОВКА АУДИО: «Рядом с тобой любой день становится особенным».", "bold", 24);
         await sleep(500);
-        showFileMenu("FIREWALL_BREACH.EXE (МИНИ-ИГРА)");
+        showFileMenu("SAFE_LOCK.SYS (СЕЙФ С 3 ТУМБЛЕРАМИ)");
     } else if (stepFiles === 5) {
-        await printLine("C:\\> exec FIREWALL_BREACH.EXE", "bold", 20);
-        startMiniGame();
+        await printLine("C:\\> exec SAFE_LOCK.SYS", "bold", 20);
+        startSafeLock();
     } else if (stepFiles === 6) {
-        await printLine("C:\\> run RADAR.SYS", "bold", 20);
-        await runRadar();
-        await sleep(400);
-        showFileMenu("DECRYPT_MSG.EXE (ДЕШИФРАТОР)");
+        await printLine("C:\\> run FREQ_SYNC.EXE", "bold", 20);
+        startFreqSync();
     } else if (stepFiles === 7) {
-        await printLine("C:\\> exec DECRYPT_MSG.EXE", "bold", 20);
-        startDecryptor();
+        await printLine("C:\\> exec POLYGRAPH.SYS", "bold", 20);
+        startPolygraph();
     } else if (stepFiles === 8) {
+        await printLine("C:\\> run CALLSIGN.EXE --assign", "bold", 20);
+        await runCallsign();
+        await sleep(500);
+        showFileMenu("ПРОГНОЗ_СИСТЕМЫ.AI");
+    } else if (stepFiles === 9) {
         await printLine("C:\\> run ПРОГНОЗ_СИСТЕМЫ.AI --simulate", "bold", 20);
         await sleep(400);
         await printLine("  > Расчёт совместных моментов... 100%", "", 22);
@@ -532,7 +546,7 @@ async function openNextFile() {
         await printLine("  > Итоговый вердикт ИИ: СОВМЕСТИМОСТЬ АБСОЛЮТНАЯ.", "bold", 22);
         await sleep(450);
         showFileMenu("ТАЙМЕР_ОТНОШЕНИЙ.EXE");
-    } else if (stepFiles === 9) {
+    } else if (stepFiles === 10) {
         await printLine("C:\\> exec ТАЙМЕР_ОТНОШЕНИЙ.EXE --since=11.08.2026", "bold", 20);
         const tBox = document.createElement('div'); tBox.className = 'timer-box';
         tBox.innerHTML = `<div style="font-size:11px">ВРЕМЯ ВМЕСТЕ (С 11.08.2026):</div><div class="timer-val" id="live-timer">расчёт...</div>`;
@@ -565,22 +579,14 @@ async function finalDelete() {
 async function finalConfirm() {
     setAlert(false); beep(1150, 0.18);
     const act = document.getElementById('final-actions'); if (act) act.remove();
-    await printLine("C:\\> STATUS: ДОСТУП ЗАКРЕПЛЁН // ОБЪЕКТ: МОЯ.", "bold", 22);
+    await printLine("C:\\> STATUS: ДОСТУП ЗАКРЕПЛЁН // АГЕНТ: ЛЕЙКА.", "bold", 22);
 
     const cp = document.createElement('div'); cp.className = 'coupon';
-    cp.innerHTML = `
-        <div style="font-size:11px;opacity:0.85">СЕРТИФИКАТ ВЛАДЕЛЬЦА ДОСЬЕ</div>
-        <div class="coupon-key">KEY: LIYA-1903-1108-VIP</div>
-        <div style="font-size:12px;line-height:1.45">Даёт право на <b>1 любое желание</b> без права отказа со стороны автора сайта.<br>Срок действия: <b>БЕССРОЧНО</b>.</div>
-    `;
+    cp.innerHTML = `<div style="font-size:11px;opacity:0.85">СЕРТИФИКАТ ВЛАДЕЛЬЦА ДОСЬЕ (АГЕНТ: ЛЕЙКА)</div><div class="coupon-key">KEY: LEYKA-1903-1108-VIP</div><div style="font-size:12px;line-height:1.45">Даёт право на <b>1 любое желание</b> без права отказа со стороны автора сайта.<br>Срок действия: <b>БЕССРОЧНО</b>.</div>`;
     term.appendChild(cp);
 
     const fBox = document.createElement('div'); fBox.className = 'mod-box';
-    fBox.innerHTML = `
-        <div style="font-weight:700;margin-bottom:4px">FACT_GEN.EXE // ГЕНЕРАТОР ФАКТОВ О ЛИЕ</div>
-        <div id="fact-out" style="min-height:34px;font-size:11.5px;margin-bottom:6px">Нажми на кнопку ниже, чтобы сгенерировать факт...</div>
-        <button class="cmd-btn" onclick="spinFact()">> [ СГЕНЕРИРОВАТЬ СЛУЧАЙНЫЙ ФАКТ ]</button>
-    `;
+    fBox.innerHTML = `<div style="font-weight:700;margin-bottom:4px">FACT_GEN.EXE // ГЕНЕРАТОР ФАКТОВ (АГЕНТ ЛЕЙКА)</div><div id="fact-out" style="min-height:34px;font-size:11.5px;margin-bottom:6px">Нажми на кнопку ниже, чтобы сгенерировать факт...</div><button class="cmd-btn" onclick="spinFact()">> [ СГЕНЕРИРОВАТЬ СЛУЧАЙНЫЙ ФАКТ ]</button>`;
     term.appendChild(fBox);
     scrollBottom();
 }
