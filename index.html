@@ -40,8 +40,6 @@ body.alert .win{background:rgba(16,3,3,0.96);animation:shake 0.3s}
 .bar-ascii{font-size:11px;letter-spacing:0.5px}
 .timer-box{border:1px solid var(--c);padding:10px;margin:8px 0;text-align:center;background:rgba(0,255,65,0.06)}
 .timer-val{font-size:15px;font-weight:700;margin-top:4px;letter-spacing:1px}
-.cursor{display:inline-block;width:8px;height:14px;background:var(--c);vertical-align:middle;animation:blink 0.8s infinite}
-@keyframes blink{50%{opacity:0}}
 </style>
 </head>
 <body>
@@ -58,21 +56,15 @@ body.alert .win{background:rgba(16,3,3,0.96);animation:shake 0.3s}
 <div class="term" id="term"></div>
 </div>
 <script>
-const term = document.getElementById('term');
-const cvs = document.getElementById('bg'), ctx = cvs.getContext('2d');
-let W, H, drops, isAlert = false;
+const term = document.getElementById('term'), cvs = document.getElementById('bg'), ctx = cvs.getContext('2d');
+let W, H, drops, isAlert = false, actx = null, closeCount = 0, pinStr = "", pinLocked = false, coolingActive = false, temp = 99, coolClicks = 4, stepFiles = 0, delCount = 0;
 
-function initBg() {
-    W = cvs.width = window.innerWidth; H = cvs.height = window.innerHeight;
-    drops = Array(Math.floor(W / 16)).fill(1);
-}
+function initBg() { W = cvs.width = window.innerWidth; H = cvs.height = window.innerHeight; drops = Array(Math.floor(W / 16)).fill(1); }
 window.addEventListener('resize', initBg); initBg();
 
 setInterval(() => {
-    ctx.fillStyle = isAlert ? 'rgba(13,2,2,0.16)' : 'rgba(3,8,4,0.16)';
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = isAlert ? '#ff2a2a' : '#00ff41';
-    ctx.font = '13px monospace';
+    ctx.fillStyle = isAlert ? 'rgba(13,2,2,0.16)' : 'rgba(3,8,4,0.16)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = isAlert ? '#ff2a2a' : '#00ff41'; ctx.font = '13px monospace';
     for (let i = 0; i < drops.length; i++) {
         ctx.fillText(Math.random() > 0.5 ? '1' : '0', i * 16, drops[i] * 16);
         if (drops[i] * 16 > H && Math.random() > 0.975) drops[i] = 0;
@@ -80,36 +72,25 @@ setInterval(() => {
     }
 }, 55);
 
-// Системный спикер (Web Audio)
-let actx = null;
 function beep(freq = 800, dur = 0.06, type = 'square') {
     try {
         if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
         if (actx.state === 'suspended') actx.resume();
         const o = actx.createOscillator(), g = actx.createGain();
-        o.type = type; o.frequency.value = freq;
-        g.gain.setValueAtTime(0.04, actx.currentTime);
+        o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(0.04, actx.currentTime);
         g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
-        o.connect(g); g.connect(actx.destination);
-        o.start(); o.stop(actx.currentTime + dur);
+        o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
     } catch (e) {}
 }
 
-function setAlert(state) {
-    isAlert = state;
-    document.body.classList.toggle('alert', state);
-}
-
+function setAlert(state) { isAlert = state; document.body.classList.toggle('alert', state); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function scrollBottom() { term.scrollTop = term.scrollHeight; }
 
 async function printLine(text, cls = '', speed = 18) {
-    const div = document.createElement('div');
-    div.className = 'line ' + cls;
-    term.appendChild(div);
+    const div = document.createElement('div'); div.className = 'line ' + cls; term.appendChild(div);
     for (let i = 0; i < text.length; i++) {
-        div.textContent += text[i];
-        scrollBottom();
+        div.textContent += text[i]; scrollBottom();
         if (speed > 0 && i % 3 === 0) beep(950, 0.015);
         if (speed > 0) await sleep(speed);
     }
@@ -123,21 +104,13 @@ const randErrors = [
     "SECURITY_BREACH (0x0000001E): Код отклонен системой безопасности."
 ];
 
-let closeCount = 0;
 async function tryClose() {
-    setAlert(true);
-    beep(180, 0.25, 'sawtooth');
-    closeCount++;
-    const msgs = [
-        "C:\\> [CRITICAL_ERROR]: Закрыть этот файл невозможно — доступ только у автора.",
-        "C:\\> [ACCESS_DENIED]: Система заблокировала кнопку [X]. Продолжайте просмотр."
-    ];
+    setAlert(true); beep(180, 0.25, 'sawtooth'); closeCount++;
+    const msgs = ["C:\\> [CRITICAL_ERROR]: Закрыть этот файл невозможно — доступ только у автора.", "C:\\> [ACCESS_DENIED]: Система заблокировала кнопку [X]. Продолжайте просмотр."];
     await printLine(msgs[Math.min(closeCount - 1, 1)], 'bold', 12);
     setTimeout(() => { if (!coolingActive) setAlert(false); }, 1800);
 }
 
-// Этап 1: Старт и ввод PIN-кода 1108
-let pinStr = "", pinLocked = false;
 async function boot() {
     await printLine("Microsoft Windows [Version 10.0.1903.2009]", "sys", 10);
     await printLine("(c) Корпорация Майкрософт. Все права защищены.", "sys", 10);
@@ -147,58 +120,28 @@ async function boot() {
     await printLine("[SECURITY] Требуется 4-значный PIN-код доступа.", "", 14);
     await printLine("[HINT] Подсказка: день и месяц, когда мы начали встречаться.", "bold", 14);
 
-    const box = document.createElement('div');
-    box.className = 'pin-box';
-    box.id = 'pin-box';
-    box.innerHTML = `
-        <div style="text-align:center;font-size:11px">ВВЕДИТЕ КОД ДОСТУПА:</div>
-        <div class="pin-disp" id="pin-disp">[ _ _ _ _ ]</div>
-        <div class="pad">
-            <button class="key" onclick="pKey('1')">1</button>
-            <button class="key" onclick="pKey('2')">2</button>
-            <button class="key" onclick="pKey('3')">3</button>
-            <button class="key" onclick="pKey('4')">4</button>
-            <button class="key" onclick="pKey('5')">5</button>
-            <button class="key" onclick="pKey('6')">6</button>
-            <button class="key" onclick="pKey('7')">7</button>
-            <button class="key" onclick="pKey('8')">8</button>
-            <button class="key" onclick="pKey('9')">9</button>
-            <button class="key fn" onclick="pClr()">СБРОС</button>
-            <button class="key" onclick="pKey('0')">0</button>
-            <button class="key fn" onclick="pDel()">⌫</button>
-        </div>`;
-    term.appendChild(box);
-    scrollBottom();
+    const box = document.createElement('div'); box.className = 'pin-box'; box.id = 'pin-box';
+    box.innerHTML = `<div style="text-align:center;font-size:11px">ВВЕДИТЕ КОД ДОСТУПА:</div><div class="pin-disp" id="pin-disp">[ _ _ _ _ ]</div><div class="pad"><button class="key" onclick="pKey('1')">1</button><button class="key" onclick="pKey('2')">2</button><button class="key" onclick="pKey('3')">3</button><button class="key" onclick="pKey('4')">4</button><button class="key" onclick="pKey('5')">5</button><button class="key" onclick="pKey('6')">6</button><button class="key" onclick="pKey('7')">7</button><button class="key" onclick="pKey('8')">8</button><button class="key" onclick="pKey('9')">9</button><button class="key fn" onclick="pClr()">СБРОС</button><button class="key" onclick="pKey('0')">0</button><button class="key fn" onclick="pDel()">⌫</button></div>`;
+    term.appendChild(box); scrollBottom();
 }
-
 function updPinDisp() {
     const d = document.getElementById('pin-disp');
-    if (!d) return;
-    const arr = [0,1,2,3].map(i => pinStr[i] ? '*' : '_');
-    d.textContent = `[ ${arr.join(' ')} ]`;
+    if (d) d.textContent = `[ ${[0,1,2,3].map(i => pinStr[i] ? '*' : '_').join(' ')} ]`;
 }
 
 async function pKey(n) {
     if (pinLocked || pinStr.length >= 4) return;
-    beep(750, 0.04);
-    pinStr += n;
-    updPinDisp();
+    beep(750, 0.04); pinStr += n; updPinDisp();
     if (pinStr.length === 4) {
-        pinLocked = true;
-        await sleep(200);
+        pinLocked = true; await sleep(200);
         if (pinStr === "1108") {
-            beep(1100, 0.12);
-            setAlert(false);
-            document.getElementById('pin-box').remove();
+            beep(1100, 0.12); setAlert(false); document.getElementById('pin-box').remove();
             await printLine("C:\\> PIN_ACCEPTED: Доступ разрешён [11.08].", "bold", 14);
             startOverloadSequence();
         } else {
-            setAlert(true);
-            beep(160, 0.28, 'sawtooth');
-            const err = randErrors[Math.floor(Math.random() * randErrors.length)];
-            await printLine("[ERROR] " + err, "bold", 10);
-            pinStr = "";
-            updPinDisp();
+            setAlert(true); beep(160, 0.28, 'sawtooth');
+            await printLine("[ERROR] " + randErrors[Math.floor(Math.random() * randErrors.length)], "bold", 10);
+            pinStr = ""; updPinDisp();
             setTimeout(() => { setAlert(false); pinLocked = false; }, 1100);
         }
     }
@@ -206,8 +149,6 @@ async function pKey(n) {
 function pDel() { if (!pinLocked) { beep(500, 0.03); pinStr = pinStr.slice(0, -1); updPinDisp(); } }
 function pClr() { if (!pinLocked) { beep(450, 0.03); pinStr = ""; updPinDisp(); } }
 
-// Этап 2: Сканирование, Красный экран сбоя (RSOD) и Охлаждение
-let coolingActive = false, temp = 99;
 async function startOverloadSequence() {
     await sleep(300);
     await printLine("C:\\> Запуск глубокого сканирования объекта ЛИЯ...", "", 15);
@@ -215,65 +156,37 @@ async function startOverloadSequence() {
     await printLine("[SCAN] Расчёт индекса внешности...", "", 15);
     await sleep(350);
 
-    // Перегрузка!
-    setAlert(true);
-    coolingActive = true;
-    beep(150, 0.4, 'sawtooth');
+    setAlert(true); coolingActive = true; beep(150, 0.4, 'sawtooth');
     await printLine("[WARN] Значение превысило лимит: 1000% (BUFFER_OVERFLOW)", "bold", 12);
 
-    const rsod = document.createElement('div');
-    rsod.className = 'rsod';
-    rsod.id = 'rsod-box';
-    rsod.innerHTML = `
-        <div style="font-weight:700;margin-bottom:6px">*** STOP: 0x00001903 (TOO_BEAUTIFUL_EXCEPTION) ***</div>
-        <div>КРИТИЧЕСКАЯ ПЕРЕГРУЗКА СЕРВЕРА: СЛИШКОМ КРАСИВО!</div>
-        <div style="margin-top:6px">Температура ядра: <span id="temp-val" style="font-weight:700">99°C</span> (КРИТИЧЕСКАЯ)</div>
-        <button class="cmd-btn danger" id="cool-btn" onclick="coolDown()">> [ НАЖМИТЕ ДЛЯ АВАРИЙНОГО ОХЛАЖДЕНИЯ (4) ]</button>
-    `;
-    term.appendChild(rsod);
-    scrollBottom();
+    const rsod = document.createElement('div'); rsod.className = 'rsod';
+    rsod.innerHTML = `<div style="font-weight:700;margin-bottom:6px">*** STOP: 0x00001903 (TOO_BEAUTIFUL_EXCEPTION) ***</div><div>КРИТИЧЕСКАЯ ПЕРЕГРУЗКА СЕРВЕРА: СЛИШКОМ КРАСИВО!</div><div style="margin-top:6px">Температура ядра: <span id="temp-val" style="font-weight:700">99°C</span> (КРИТИЧЕСКАЯ)</div><button class="cmd-btn danger" id="cool-btn" onclick="coolDown()">> [ НАЖМИТЕ ДЛЯ АВАРИЙНОГО ОХЛАЖДЕНИЯ (4) ]</button>`;
+    term.appendChild(rsod); scrollBottom();
 }
 
-let coolClicks = 4;
 async function coolDown() {
     if (!coolingActive) return;
-    beep(620 + (4 - coolClicks) * 120, 0.07);
-    coolClicks--;
-    temp -= 16;
-    const tEl = document.getElementById('temp-val');
-    const bEl = document.getElementById('cool-btn');
+    beep(620 + (4 - coolClicks) * 120, 0.07); coolClicks--; temp -= 16;
+    const tEl = document.getElementById('temp-val'), bEl = document.getElementById('cool-btn');
     if (tEl) tEl.textContent = temp + "°C";
-    if (coolClicks > 0) {
-        bEl.textContent = `> [ ОХЛАЖДЕНИЕ... НАЖМИТЕ ЕЩЁ (${coolClicks}) ]`;
-    } else {
-        coolingActive = false;
-        bEl.disabled = true;
-        bEl.textContent = "> [ ТЕМПЕРАТУРА В НОРМЕ: 35°C ]";
-        setAlert(false);
-        beep(1050, 0.15);
-        await sleep(300);
+    if (coolClicks > 0) bEl.textContent = `> [ ОХЛАЖДЕНИЕ... НАЖМИТЕ ЕЩЁ (${coolClicks}) ]`;
+    else {
+        coolingActive = false; bEl.disabled = true; bEl.textContent = "> [ ТЕМПЕРАТУРА В НОРМЕ: 35°C ]";
+        setAlert(false); beep(1050, 0.15); await sleep(300);
         await printLine("[SYSTEM] Сервер стабилизирован. Архив готов к чтению.", "bold", 14);
         showFileMenu();
     }
 }
 
-// Этап 3: Пошаговое открытие файлов в консоли
-let stepFiles = 0;
 function showFileMenu() {
-    const btn = document.createElement('button');
-    btn.className = 'cmd-btn';
-    btn.id = 'next-file-btn';
-    btn.textContent = "> [ ОТКРЫТЬ ФАЙЛ: ОСНОВНЫЕ_ХАРАКТЕРИСТИКИ.DAT ]";
-    btn.onclick = openNextFile;
-    term.appendChild(btn);
-    scrollBottom();
+    const btn = document.createElement('button'); btn.className = 'cmd-btn'; btn.id = 'next-file-btn';
+    btn.textContent = "> [ ОТКРЫТЬ ФАЙЛ: ОСНОВНЫЕ_ХАРАКТЕРИСТИКИ.DAT ]"; btn.onclick = openNextFile;
+    term.appendChild(btn); scrollBottom();
 }
 
 async function openNextFile() {
-    const btn = document.getElementById('next-file-btn');
-    if (btn) btn.remove();
-    beep(880, 0.06);
-    stepFiles++;
+    const btn = document.getElementById('next-file-btn'); if (btn) btn.remove();
+    beep(880, 0.06); stepFiles++;
 
     if (stepFiles === 1) {
         await printLine("C:\\> type ОСНОВНЫЕ_ХАРАКТЕРИСТИКИ.DAT", "bold", 14);
@@ -285,25 +198,60 @@ async function openNextFile() {
             ["Сарказм и вредность", "19.03%", "[████░░░░░░░░░░░░░░░░]"]
         ];
         for (const [name, val, bar] of stats) {
-            const w = document.createElement('div');
-            w.className = 'bar-wrap';
+            const w = document.createElement('div'); w.className = 'bar-wrap';
             w.innerHTML = `<div class="bar-lbl"><span>${name}</span><b>${val}</b></div><div class="bar-ascii">${bar}</div>`;
-            term.appendChild(w);
-            scrollBottom();
-            beep(950, 0.03);
-            await sleep(260);
+            term.appendChild(w); scrollBottom(); beep(950, 0.03); await sleep(260);
         }
-        const next = document.createElement('button');
-        next.className = 'cmd-btn';
-        next.id = 'next-file-btn';
-        next.textContent = "> [ ОТКРЫТЬ ФАЙЛ: СЛАБЫЕ_МЕСТА_ОБЪЕКТА.LOG ]";
-        next.onclick = openNextFile;
-        term.appendChild(next);
-        scrollBottom();
+        const next = document.createElement('button'); next.className = 'cmd-btn'; next.id = 'next-file-btn';
+        next.textContent = "> [ ОТКРЫТЬ ФАЙЛ: СЛАБЫЕ_МЕСТА_ОБЪЕКТА.LOG ]"; next.onclick = openNextFile;
+        term.appendChild(next); scrollBottom();
     } else if (stepFiles === 2) {
         await printLine("C:\\> type СЛАБЫЕ_МЕСТА_ОБЪЕКТА.LOG", "bold", 14);
-        setAlert(true);
-        beep(190, 0.25, 'sawtooth');
+        setAlert(true); beep(190, 0.25, 'sawtooth');
         await printLine("[ERROR 404]: Файл пуст. Недостатков у объекта ЛИЯ не обнаружено.", "bold", 14);
         await printLine("[NOTE]: Вызывает полную потерю логики у создателя сайта.", "", 14);
-        await sleep(1200);
+        await sleep(1200); setAlert(false);
+        const next = document.createElement('button'); next.className = 'cmd-btn'; next.id = 'next-file-btn';
+        next.textContent = "> [ ЗАПУСТИТЬ: ТАЙМЕР_ОТНОШЕНИЙ.EXE ]"; next.onclick = openNextFile;
+        term.appendChild(next); scrollBottom();
+    } else if (stepFiles === 3) {
+        await printLine("C:\\> exec ТАЙМЕР_ОТНОШЕНИЙ.EXE --since=11.08.2026", "bold", 14);
+        const tBox = document.createElement('div'); tBox.className = 'timer-box';
+        tBox.innerHTML = `<div style="font-size:11px">ВРЕМЯ ВМЕСТЕ (С 11.08.2026):</div><div class="timer-val" id="live-timer">расчёт...</div>`;
+        term.appendChild(tBox);
+
+        const startDate = new Date(2026, 7, 11, 0, 0, 0);
+        function updTimer() {
+            const diff = Math.max(0, Date.now() - startDate.getTime());
+            const d = Math.floor(diff / 86400000), h = Math.floor((diff / 3600000) % 24);
+            const m = Math.floor((diff / 60000) % 60), s = Math.floor((diff / 1000) % 60);
+            const el = document.getElementById('live-timer');
+            if (el) el.textContent = `${d} дн. ${String(h).padStart(2,'0')} ч. ${String(m).padStart(2,'0')} мин. ${String(s).padStart(2,'0')} сек.`;
+        }
+        updTimer(); setInterval(updTimer, 1000);
+
+        const actions = document.createElement('div'); actions.id = 'final-actions';
+        actions.innerHTML = `<button class="cmd-btn" onclick="finalConfirm()">> [ ПОДТВЕРДИТЬ ДОСЬЕ И СОХРАНИТЬ НАВСЕГДА ]</button><button class="cmd-btn danger" id="del-cmd" onclick="finalDelete()">> [ УДАЛИТЬ ФАЙЛ ЛИЯ.DAT ]</button>`;
+        term.appendChild(actions); scrollBottom();
+    }
+}
+
+async function finalDelete() {
+    setAlert(true); beep(160, 0.25, 'sawtooth'); delCount++;
+    const errs = ["[ACCESS_DENIED]: Недостаточно прав для удаления объекта ЛИЯ.", "[FATAL_ERROR]: Файл защищён на уровне ядра. Удаление заблокировано."];
+    await printLine(errs[Math.min(delCount - 1, 1)], "bold", 12);
+    if (delCount >= 2) { const b = document.getElementById('del-cmd'); if (b) { b.disabled = true; b.textContent = "> [ КОМАНДА УДАЛЕНИЯ ЗАБЛОКИРОВАНА СИСТЕМОЙ ]"; } }
+    setTimeout(() => setAlert(false), 1300);
+}
+
+async function finalConfirm() {
+    setAlert(false); beep(1150, 0.18);
+    const act = document.getElementById('final-actions'); if (act) act.remove();
+    await printLine("C:\\> STATUS: ДОСТУП ЗАКРЕПЛЁН // ОБЪЕКТ: МОЯ.", "bold", 15);
+    await printLine("C:\\> Верификация завершена. Спасибо, что ты есть. █", "bold", 15);
+}
+
+boot();
+</script>
+</body>
+</html>
