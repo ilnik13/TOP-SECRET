@@ -12,7 +12,7 @@ body.cyan{--c:#00e5ff;--bg:#02070d;--dim:#072d42;--glow:rgba(0,229,255,0.25);--t
 body.alert{--c:#ff2a2a;--bg:#0d0202;--dim:#4a0a0a;--glow:rgba(255,42,42,0.35);--tint:rgba(255,42,42,0.1)}
 html,body{width:100%;min-height:100dvh;background:var(--bg);color:var(--c);font-family:"Consolas","Courier New",monospace;overflow-x:hidden;transition:background 0.25s,color 0.25s}
 body{display:flex;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));position:relative}
-canvas#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:0.25;pointer-events:none}
+canvas#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:0.32;pointer-events:none}
 .desk{position:relative;z-index:2;width:100%;max-width:960px;display:flex;gap:12px;align-items:stretch;justify-content:center}
 .win{background:rgba(4,10,5,0.96);border:1px solid var(--c);box-shadow:0 0 28px var(--glow);display:flex;flex-direction:column}
 body.amber .win{background:rgba(12,8,2,0.96)}
@@ -28,8 +28,9 @@ body.alert .win{background:rgba(16,3,3,0.96)!important;animation:shake 0.3s}
 .tb-btn:active{background:var(--c);color:#000}
 .tb-btn.close:hover,.tb-btn.close:active{background:#ff2a2a;color:#000;border-color:#ff2a2a}
 .term{flex:1;padding:11px;overflow-y:auto;font-size:12px;line-height:1.5;display:flex;flex-direction:column;gap:5px;scroll-behavior:smooth}
-.proc-term{flex:1;padding:9px;overflow:hidden;font-size:10.5px;line-height:1.45;display:flex;flex-direction:column;justify-content:flex-end;opacity:0.88}
 .proc-hdr{padding:6px 9px;border-bottom:1px dashed var(--c);font-size:10.5px;display:flex;justify-content:space-between;background:var(--tint)}
+.tree-box{padding:8px 6px;border-bottom:1px dashed var(--c);background:var(--tint);text-align:center;font-size:11px;line-height:1.15;white-space:pre;user-select:none}
+.proc-term{flex:1;padding:9px;overflow:hidden;font-size:10.5px;line-height:1.45;display:flex;flex-direction:column;justify-content:flex-end;opacity:0.88}
 .pline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .line{white-space:pre-wrap;word-break:break-word}
 .line.sys{opacity:0.78}
@@ -65,7 +66,10 @@ body.alert .win{background:rgba(16,3,3,0.96)!important;animation:shake 0.3s}
 @media(max-width:760px){
   .desk{flex-direction:column;gap:8px;height:95dvh}
   .win-main{flex:1;min-height:0;max-height:none}
-  .win-proc{flex:none;height:135px;min-height:135px;max-height:135px}
+  .win-proc{flex:none;height:155px;min-height:155px;max-height:155px;flex-direction:row;flex-wrap:wrap}
+  .win-proc .titlebar,.win-proc .proc-hdr{width:100%}
+  .tree-box{width:44%;border-bottom:none;border-right:1px dashed var(--c);font-size:8.5px;display:flex;align-items:center;justify-content:center;padding:4px}
+  .proc-term{width:56%;height:105px;font-size:9.5px}
 }
 </style>
 </head>
@@ -85,23 +89,24 @@ body.alert .win{background:rgba(16,3,3,0.96)!important;animation:shake 0.3s}
 </div>
 <div class="win win-proc">
 <div class="titlebar">
-<div class="tb-left"><span>C:\Windows\System32\taskmgr.exe — sys_monitor</span></div>
+<div class="tb-left"><span>C:\Windows\System32\taskmgr.exe — winter_sys</span></div>
 <div class="tb-btns">
 <button class="tb-btn" onclick="beep(550,0.05)">_</button>
 <button class="tb-btn close" onclick="tryClose()">✕</button>
 </div>
 </div>
-<div class="proc-hdr"><span id="cpu-stat">CPU: 14% | RAM: 2.4GB</span><span id="net-stat">NET: SECURE</span></div>
+<div class="proc-hdr"><span id="cpu-stat">CPU: 14% | TEMP: -12°C</span><span id="net-stat">SNOW: ACTIVE ❄</span></div>
+<div class="tree-box" id="tree-box"></div>
 <div class="proc-term" id="proc-term"></div>
 </div>
 </div>
 <script>
-const term = document.getElementById('term'), pterm = document.getElementById('proc-term');
+const term = document.getElementById('term'), pterm = document.getElementById('proc-term'), treeBox = document.getElementById('tree-box');
 const cvs = document.getElementById('bg'), ctx = cvs.getContext('2d');
-let W, H, drops, isAlert = false, actx = null, closeCount = 0, pinStr = "", pinLocked = false, coolingActive = false, temp = 99, coolClicks = 4, stepFiles = 0, delCount = 0;
+let W, H, flakes, isAlert = false, actx = null, closeCount = 0, pinStr = "", pinLocked = false, coolingActive = false, temp = 99, coolClicks = 4, stepFiles = 0, delCount = 0;
 
 const themes = new Array('', 'amber', 'cyan');
-const themeColors = { '': new Array('#00ff41', 'rgba(3,8,4,0.16)'), 'amber': new Array('#ffb000', 'rgba(10,6,0,0.16)'), 'cyan': new Array('#00e5ff', 'rgba(2,7,13,0.16)') };
+const themeColors = { '': new Array('#00ff41', 'rgba(3,8,4,0.18)'), 'amber': new Array('#ffb000', 'rgba(10,6,0,0.18)'), 'cyan': new Array('#00e5ff', 'rgba(2,7,13,0.18)') };
 let tIdx = 0;
 
 function cycleTheme() {
@@ -111,34 +116,92 @@ function cycleTheme() {
     if (themes[tIdx]) document.body.classList.add(themes[tIdx]);
 }
 
-function initBg() { W = cvs.width = window.innerWidth; H = cvs.height = window.innerHeight; drops = Array(Math.floor(W / 16)).fill(1); }
+const snowChars = new Array('❄', '*', '+', '.', '0', '1', '*');
+function initBg() {
+    W = cvs.width = window.innerWidth; H = cvs.height = window.innerHeight;
+    const count = Math.floor(W / 18);
+    flakes = new Array();
+    for (let i = 0; i < count; i++) {
+        flakes.push({
+            x: i * 18,
+            y: Math.random() * H,
+            sp: 0.7 + Math.random() * 1.4,
+            ch: snowChars[Math.floor(Math.random() * snowChars.length)],
+            drift: Math.random() * 6.28
+        });
+    }
+}
 window.addEventListener('resize', initBg); initBg();
 
 setInterval(() => {
     const cur = themeColors[themes[tIdx]];
-    ctx.fillStyle = isAlert ? 'rgba(13,2,2,0.16)' : cur[1]; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = isAlert ? '#ff2a2a' : cur[0]; ctx.font = '13px monospace';
-    for (let i = 0; i < drops.length; i++) {
-        ctx.fillText(Math.random() > 0.5 ? '1' : '0', i * 16, drops[i] * 16);
-        if (drops[i] * 16 > H && Math.random() > 0.975) drops[i] = 0;
-        drops[i]++;
+    ctx.fillStyle = isAlert ? 'rgba(13,2,2,0.22)' : cur[1];
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = isAlert ? '#ff2a2a' : cur[0];
+    ctx.font = '13px monospace';
+    for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.drift += 0.03;
+        const dx = Math.sin(f.drift) * 4;
+        ctx.fillText(f.ch, f.x + dx, f.y);
+        f.y += isAlert ? f.sp * 2.2 : f.sp;
+        if (f.y > H) {
+            f.y = -10;
+            f.ch = snowChars[Math.floor(Math.random() * snowChars.length)];
+        }
     }
-}, 55);
+}, 45);
+
+const treeArt = new Array(
+    "        ★        ",
+    "       /.\\       ",
+    "      /o..\\      ",
+    "     /..*..\\     ",
+    "    /.@..o..\\    ",
+    "   /..*...*..\\   ",
+    "  /.o...@..o..\\  ",
+    "       | |       ",
+    "  [ HAPPY NY! ]  "
+);
+const ornaments = new Array('*', 'o', '@', '+', '✦');
+let treeTick = 0;
+
+function renderTree() {
+    treeTick++;
+    let out = new Array();
+    for (let r = 0; r < treeArt.length; r++) {
+        let line = "";
+        for (let c = 0; c < treeArt[r].length; c++) {
+            const ch = treeArt[r][c];
+            if (ch === '★') {
+                line += (treeTick % 2 === 0) ? '★' : '✦';
+            } else if (ch === '*' || ch === 'o' || ch === '@') {
+                line += ornaments[(r + c + treeTick) % ornaments.length];
+            } else {
+                line += ch;
+            }
+        }
+        out.push(line);
+    }
+    if (treeBox) treeBox.textContent = out.join('\n');
+}
+renderTree();
+setInterval(renderTree, 450);
 
 const normalProcs = new Array(
+    "[XMAS] snow_engine.dll -> flakes_active",
     "[PID 1903] scan_daemon.exe -> 0x7FFE4A10 OK",
-    "[SYS] decrypt_thread_02: AES-256 block verified",
+    "[NY27] holiday_vibe.sys -> 100% loaded",
     "[NET] ping 192.168.11.08 -> 12ms TTL=64",
     "[MEM] alloc_buffer(0x002009) -> success",
-    "[KERN] watchdog_timer: heartbeat normal",
     "[IO] reading sector_19_03... checksum valid",
-    "[SEC] firewall_bypass: port 443 tunnel active",
+    "[SEC] winter_shield: port 443 tunnel active",
     "[PROC] callsign_db.dll -> agent_LEYKA ready"
 );
 const alertProcs = new Array(
     "[ERR 0x1903] CPU_TEMP_CRITICAL: 99°C OVERLOAD!",
     "[WARN] TOO_BEAUTIFUL_EXCEPTION in module LIYA.SYS",
-    "[FAIL] memory_dump: stack overflow at 1000%",
+    "[FAIL] snow_melted: stack overflow at 1000%",
     "[ALERT] kernel_panic: cooling required immediately!",
     "[CRIT] polygraph_alert: deception detected!"
 );
@@ -149,8 +212,8 @@ setInterval(() => {
         cpuEl.textContent = `CPU: ${98 + Math.floor(Math.random()*3)}% | TEMP: ${temp}°C`;
         netEl.textContent = "STATUS: CRITICAL";
     } else {
-        cpuEl.textContent = `CPU: ${12 + Math.floor(Math.random()*24)}% | RAM: 2.${3 + Math.floor(Math.random()*6)}GB`;
-        netEl.textContent = "NET: ACTIVE";
+        cpuEl.textContent = `CPU: ${12 + Math.floor(Math.random()*24)}% | OUT: -14°C`;
+        netEl.textContent = "SNOW: ACTIVE ❄";
     }
     const pool = isAlert ? alertProcs : normalProcs;
     const msg = pool[Math.floor(Math.random() * pool.length)];
@@ -159,7 +222,7 @@ setInterval(() => {
     row.className = 'pline';
     row.textContent = `${ts} ${msg}`;
     pterm.appendChild(row);
-    while (pterm.children.length > 26) pterm.removeChild(pterm.firstChild);
+    while (pterm.children.length > 18) pterm.removeChild(pterm.firstChild);
 }, 420);
 
 function beep(freq = 800, dur = 0.06, type = 'square') {
@@ -201,12 +264,12 @@ async function tryClose() {
     setTimeout(() => { if (!coolingActive) setAlert(false); }, 1800);
 }
 async function boot() {
-    await printLine("Microsoft Windows [Version 10.0.1903.2009]", "sys", 15);
-    await printLine("(c) Корпорация Майкрософт. Все права защищены.", "sys", 15);
+    await printLine("Microsoft Windows [Version 10.0.1903.2009 // WINTER_EDITION]", "sys", 15);
+    await printLine("(c) Корпорация Майкрософт. Все права защищены. ❄", "sys", 15);
     await sleep(300);
-    await printLine("C:\\Users\\Admin> run classified_liya.exe --deep-scan", "bold", 22);
+    await printLine("C:\\Users\\Admin> run classified_liya.exe --winter-scan", "bold", 22);
     await sleep(400);
-    await printLine("[SYSTEM] Обнаружен зашифрованный архив: ОБЪЕКТ_ЛИЯ", "", 22);
+    await printLine("[SYSTEM] Обнаружен зашифрованный новогодний архив: ОБЪЕКТ_ЛИЯ", "", 22);
     await printLine("[SECURITY] Уровень защиты: МАКСИМАЛЬНЫЙ. Требуется PIN-код.", "", 22);
     await printLine("[HINT] Подсказка: день и месяц, когда мы начали встречаться.", "bold", 22);
 
@@ -245,7 +308,7 @@ async function startHackSequence() {
     await printLine("C:\\> Инициализация многоступенчатого взлома архива...", "", 22);
     const stages = new Array(
         "[УРОВЕНЬ 1/4] Обход протоколов шифрования...",
-        "[УРОВЕНЬ 2/4] Синхронизация спутникового канала...",
+        "[УРОВЕНЬ 2/4] Синхронизация зимнего спутникового канала...",
         "[УРОВЕНЬ 3/4] Извлечение скрытых параметров объекта...",
         "[УРОВЕНЬ 4/4] Снятие грифа секретности..."
     );
@@ -267,7 +330,7 @@ async function startHackSequence() {
     await printLine("[WARN] Значение превысило лимит: 1000% (BUFFER_OVERFLOW)", "bold", 18);
 
     const rsod = document.createElement('div'); rsod.className = 'rsod';
-    rsod.innerHTML = `<div style="font-weight:700;margin-bottom:6px">*** STOP: 0x00001903 (TOO_BEAUTIFUL_EXCEPTION) ***</div><div>КРИТИЧЕСКАЯ ПЕРЕГРУЗКА СЕРВЕРА: СЛИШКОМ КРАСИВО!</div><div style="margin-top:6px">Температура ядра: <span id="temp-val" style="font-weight:700">99°C</span> (КРИТИЧЕСКАЯ)</div><button class="cmd-btn danger" id="cool-btn" onclick="coolDown()">> [ НАЖМИТЕ ДЛЯ АВАРИЙНОГО ОХЛАЖДЕНИЯ (4) ]</button>`;
+    rsod.innerHTML = `<div style="font-weight:700;margin-bottom:6px">*** STOP: 0x00001903 (TOO_BEAUTIFUL_EXCEPTION) ***</div><div>КРИТИЧЕСКАЯ ПЕРЕГРУЗКА СЕРВЕРА: СЛИШКОМ КРАСИВО!</div><div style="margin-top:6px">Температура ядра: <span id="temp-val" style="font-weight:700">99°C</span> (СНЕГ РАСТАЯЛ!)</div><button class="cmd-btn danger" id="cool-btn" onclick="coolDown()">> [ НАЖМИТЕ ДЛЯ АВАРИЙНОГО ОХЛАЖДЕНИЯ (4) ]</button>`;
     term.appendChild(rsod); scrollBottom();
 }
 
@@ -582,7 +645,7 @@ async function finalConfirm() {
     await printLine("C:\\> STATUS: ДОСТУП ЗАКРЕПЛЁН // АГЕНТ: ЛЕЙКА.", "bold", 22);
 
     const cp = document.createElement('div'); cp.className = 'coupon';
-    cp.innerHTML = `<div style="font-size:11px;opacity:0.85">СЕРТИФИКАТ ВЛАДЕЛЬЦА ДОСЬЕ (АГЕНТ: ЛЕЙКА)</div><div class="coupon-key">KEY: LEYKA-1903-1108-VIP</div><div style="font-size:12px;line-height:1.45">Даёт право на <b>1 любое желание</b> без права отказа со стороны автора сайта.<br>Срок действия: <b>БЕССРОЧНО</b>.</div>`;
+    cp.innerHTML = `<div style="font-size:11px;opacity:0.85">❄ НОВОГОДНИЙ СЕРТИФИКАТ (АГЕНТ: ЛЕЙКА) ❄</div><div class="coupon-key">KEY: LEYKA-1903-1108-VIP</div><div style="font-size:12px;line-height:1.45">Даёт право на <b>1 любое желание</b> без права отказа со стороны автора сайта.<br>Срок действия: <b>БЕССРОЧНО</b>.</div>`;
     term.appendChild(cp);
 
     const fBox = document.createElement('div'); fBox.className = 'mod-box';
